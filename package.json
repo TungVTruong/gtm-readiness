@@ -1,0 +1,10 @@
+{
+  "name": "gtm-readiness-preview",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test model.test.mjs",
+    "build": "node build.mjs"
+  }
+}

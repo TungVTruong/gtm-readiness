@@ -1,0 +1,865 @@
+{
+  "stages": [
+    {
+      "id": "foundation",
+      "title": "Strategic Foundation",
+      "summary": "Vision, problem, customer and market clarity.",
+      "range": "01–06"
+    },
+    {
+      "id": "offer",
+      "title": "Positioning & Offer",
+      "summary": "Value proposition, story and pricing.",
+      "range": "07–12"
+    },
+    {
+      "id": "engine",
+      "title": "Go-To-Market Engine",
+      "summary": "Journey, channels, sales and funnel.",
+      "range": "13–17"
+    },
+    {
+      "id": "launch",
+      "title": "Validate & Launch",
+      "summary": "Testing, metrics and a 90-day roadmap.",
+      "range": "18–20"
+    }
+  ],
+  "problemFields": [
+    {
+      "id": "problem-customer",
+      "label": "Specific customer",
+      "connector": "We help",
+      "placeholder": "specific customer"
+    },
+    {
+      "id": "problem-problem",
+      "label": "Urgent problem",
+      "connector": "solve",
+      "placeholder": "urgent problem"
+    },
+    {
+      "id": "problem-method",
+      "label": "Unique method",
+      "connector": "by",
+      "placeholder": "unique method"
+    },
+    {
+      "id": "problem-outcome",
+      "label": "High-value outcome",
+      "connector": "so they can",
+      "placeholder": "high-value outcome"
+    }
+  ],
+  "salesFields": [
+    {
+      "id": "process-lead",
+      "label": "Lead",
+      "placeholder": "Where the lead comes from"
+    },
+    {
+      "id": "process-conversation",
+      "label": "Conversation",
+      "placeholder": "What the conversation is"
+    },
+    {
+      "id": "process-offer",
+      "label": "Offer",
+      "placeholder": "What you put in front of them"
+    },
+    {
+      "id": "process-decision",
+      "label": "Decision",
+      "placeholder": "How they decide"
+    },
+    {
+      "id": "process-close",
+      "label": "Close",
+      "placeholder": "What closed looks like"
+    }
+  ],
+  "phases": [
+    {
+      "id": "clear",
+      "fieldId": "goal-clear",
+      "days": "Days 1–30",
+      "name": "Get clear",
+      "milestone": "Clear",
+      "prompt": "What will be true when this phase is done?",
+      "placeholder": "The problem, the customer and the price can be said out loud.",
+      "workstreams": [
+        "Problem statement",
+        "Ideal customer profile",
+        "Positioning & offer",
+        "Sales process"
+      ]
+    },
+    {
+      "id": "test",
+      "fieldId": "goal-test",
+      "days": "Days 31–60",
+      "name": "Test",
+      "milestone": "Tested",
+      "prompt": "What will you have tested?",
+      "placeholder": "Ten pricing conversations and one channel, with a pass or fail.",
+      "workstreams": [
+        "Channel test",
+        "Pricing conversations",
+        "Sales process",
+        "Lead generation"
+      ]
+    },
+    {
+      "id": "launch",
+      "fieldId": "goal-launch",
+      "days": "Days 61–90",
+      "name": "Launch",
+      "milestone": "Launched",
+      "prompt": "What does launched mean for you?",
+      "placeholder": "A repeatable path from lead to close, and a number you can point at.",
+      "workstreams": [
+        "Launch campaign",
+        "Lead generation",
+        "Sales process"
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "vision",
+      "number": 1,
+      "title": "Founder vision & commercial ambition",
+      "why": "Define the commercial outcome you want to reach.",
+      "stageId": "foundation",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "vision-ambition",
+          "label": "What does success look like in the next few years?",
+          "placeholder": "Customers, revenue, or the position you want to hold.",
+          "multiline": true
+        },
+        {
+          "id": "vision-conviction",
+          "label": "Why this, and why you?",
+          "placeholder": "The conviction you would still hold if the first version failed.",
+          "multiline": true
+        }
+      ],
+      "example": "The commercial plan was written before any marketing spend. The direction was specific: flexible, on-demand delivery, a price a customer could understand in one breath, and advisors who had already worked in finance, technology and logistics."
+    },
+    {
+      "id": "problem",
+      "number": 2,
+      "title": "Problem identification",
+      "why": "Describe the customer, problem, approach and outcome in one sentence.",
+      "stageId": "foundation",
+      "layout": "problem",
+      "fields": [
+        {
+          "id": "problem-customer",
+          "label": "Specific customer",
+          "placeholder": "specific customer",
+          "multiline": true
+        },
+        {
+          "id": "problem-problem",
+          "label": "Urgent problem",
+          "placeholder": "urgent problem",
+          "multiline": true
+        },
+        {
+          "id": "problem-method",
+          "label": "Unique method",
+          "placeholder": "unique method",
+          "multiline": true
+        },
+        {
+          "id": "problem-outcome",
+          "label": "High-value outcome",
+          "placeholder": "high-value outcome",
+          "multiline": true
+        }
+      ],
+      "example": "One sentence carried the launch: retailers and consumers were underserved by a rigid, fixed-cost delivery industry. In the template: We help retailers and consumers solve rigid, fixed-cost delivery by pairing flexible pricing with true on-demand service so they can move goods without a courier contract."
+    },
+    {
+      "id": "pain",
+      "number": 3,
+      "title": "Customer pain & jobs to be done",
+      "why": "Record what the problem costs customers and how they handle it today.",
+      "stageId": "foundation",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "pain-job",
+          "label": "What painful job is your customer trying to get done?",
+          "placeholder": "The job in their words, not your feature list.",
+          "multiline": true
+        },
+        {
+          "id": "pain-cost",
+          "label": "What does it cost them if nothing changes?",
+          "placeholder": "Time, money, risk, or the workaround they already resent.",
+          "multiline": true
+        }
+      ],
+      "example": "The job was reliable delivery without locking into a fixed-cost courier. Leaving it alone meant missed orders, and delivery windows that would not flex when the customer needed them to."
+    },
+    {
+      "id": "icp",
+      "number": 4,
+      "title": "Ideal customer profile",
+      "why": "Choose the first customer group you intend to sell to.",
+      "stageId": "foundation",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "icp-who",
+          "label": "Who will you sell to first?",
+          "placeholder": "Role, kind of business, and the situation they are in.",
+          "multiline": true
+        },
+        {
+          "id": "icp-not",
+          "label": "Who are you deliberately not for, yet?",
+          "placeholder": "The customers you will turn away so the first ones are obvious.",
+          "multiline": true
+        }
+      ],
+      "example": "The first customers were online retailers who needed flexible, on-demand delivery, and the people receiving those orders. Not every business that occasionally sends a parcel."
+    },
+    {
+      "id": "positioning",
+      "number": 5,
+      "title": "Market positioning",
+      "why": "Explain why this customer would choose your offer.",
+      "stageId": "foundation",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "position-win",
+          "label": "Who is this for, and why do you win against what they use today?",
+          "placeholder": "For [customer] who [situation], we are the one that [difference].",
+          "multiline": true
+        },
+        {
+          "id": "position-space",
+          "label": "What open space are you claiming?",
+          "placeholder": "The ground nobody else is standing on, in one line.",
+          "multiline": true
+        }
+      ],
+      "example": "Consumer-to-consumer delivery was unclaimed ground: the only player pairing flexible pricing with true on-demand."
+    },
+    {
+      "id": "landscape",
+      "number": 6,
+      "title": "Category & competitive landscape",
+      "why": "Compare your offer with competitors, workarounds and doing nothing.",
+      "stageId": "foundation",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "compete-alternatives",
+          "label": "What do people use today, including the awkward workaround?",
+          "placeholder": "Named competitors, substitutes, and the status quo.",
+          "multiline": true
+        },
+        {
+          "id": "compete-difference",
+          "label": "Where are you genuinely different, and where are you not?",
+          "placeholder": "Be specific about both. Mentors can hear a bluff.",
+          "multiline": true
+        }
+      ],
+      "example": "The alternatives were rigid couriers and auction-style marketplaces. Fixed, transparent pricing was the difference. They did not try to be every kind of logistics company."
+    },
+    {
+      "id": "value",
+      "number": 7,
+      "title": "Value proposition development",
+      "why": "Describe the result customers receive and why it matters to them.",
+      "stageId": "offer",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "value-promise",
+          "label": "What do they get, and why is it worth switching?",
+          "placeholder": "The promise in one or two sentences.",
+          "multiline": true
+        },
+        {
+          "id": "value-outcome",
+          "label": "What is the single outcome they care about most?",
+          "placeholder": "One outcome, not a list of features.",
+          "multiline": true
+        }
+      ],
+      "example": "Flexible, transparent, on-demand delivery, explainable in one breath, and available inside the tools retailers already used."
+    },
+    {
+      "id": "offer",
+      "number": 8,
+      "title": "Offer design",
+      "why": "Define what a customer gets, what is included and the next step.",
+      "stageId": "offer",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "offer-scope",
+          "label": "What is in version one, and what is deliberately left out?",
+          "placeholder": "Scope, what is included, and what you will not do yet.",
+          "multiline": true
+        },
+        {
+          "id": "offer-yes",
+          "label": "What makes this easy to accept on a first conversation?",
+          "placeholder": "A low barrier, a clear next step, or terms that are ready.",
+          "multiline": true
+        }
+      ],
+      "example": "A fixed price instead of an auction, a low barrier to try it, and a partnership agreement ready so a yes could be signed."
+    },
+    {
+      "id": "proof",
+      "number": 9,
+      "title": "Proof, credibility & trust signals",
+      "why": "List the evidence you can show a prospective buyer.",
+      "stageId": "offer",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "proof-have",
+          "label": "What proof do you already have?",
+          "placeholder": "Pilots, quotes, logos, advisors, or a result you can point at.",
+          "multiline": true
+        },
+        {
+          "id": "proof-need",
+          "label": "What would a sceptical buyer ask for next?",
+          "placeholder": "The one piece of proof that would make a yes easier.",
+          "multiline": true
+        }
+      ],
+      "example": "Advisors with finance, technology and logistics experience came first. Customer stories and retailer proof followed, so a new buyer could see the gain rather than take it on trust."
+    },
+    {
+      "id": "messaging",
+      "number": 10,
+      "title": "Messaging framework",
+      "why": "Write the main message and supporting points for buyer conversations.",
+      "stageId": "offer",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "message-line",
+          "label": "What is the one line a customer should remember?",
+          "placeholder": "Short enough to say at a barbecue.",
+          "multiline": true
+        },
+        {
+          "id": "message-points",
+          "label": "What three points will you use in a sales conversation?",
+          "placeholder": "Three supporting points, each one sentence.",
+          "multiline": true
+        }
+      ],
+      "example": "“Just GoFetch It.” A point of view in a beige category: personal, empowerment, control, magic, fun. People had to grasp the idea, and the time it saved, quickly."
+    },
+    {
+      "id": "story",
+      "number": 11,
+      "title": "Founder story & brand narrative",
+      "why": "Explain your relevant experience and why you started the business.",
+      "stageId": "offer",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "story-why",
+          "label": "Why are you the right person or team to solve this?",
+          "placeholder": "The experience or insight you actually have.",
+          "multiline": true
+        },
+        {
+          "id": "story-short",
+          "label": "What do you say when someone asks what you do?",
+          "placeholder": "The short version, said in under thirty seconds.",
+          "multiline": true
+        }
+      ],
+      "example": "The brand made delivery feel personal rather than industrial, backed by people who had already done the hard operational work."
+    },
+    {
+      "id": "pricing",
+      "number": 12,
+      "title": "Pricing strategy",
+      "why": "Set a price to test and write how you will present it.",
+      "stageId": "offer",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "price-structure",
+          "label": "What will you charge, and why is that fair and viable?",
+          "placeholder": "The structure, and the reason it works for them and for you.",
+          "multiline": true
+        },
+        {
+          "id": "price-aloud",
+          "label": "Write the sentence you will say to a real prospect.",
+          "placeholder": "Say it as if they are sitting across from you.",
+          "multiline": true
+        }
+      ],
+      "example": "$10 flag fall plus $1.50 per kilometre, with delivery partners keeping 80%. Explainable in one breath. Fixed and transparent, so the offer was easy to accept."
+    },
+    {
+      "id": "journey",
+      "number": 13,
+      "title": "Buyer journey mapping",
+      "why": "Map how a buyer moves from first contact to a decision.",
+      "stageId": "engine",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "journey-discover",
+          "label": "How do they first hear about you, and what makes them look closer?",
+          "placeholder": "Awareness, then the moment of consideration.",
+          "multiline": true
+        },
+        {
+          "id": "journey-decide",
+          "label": "What has to happen between interest and a decision?",
+          "placeholder": "The steps, the people involved, and the sticking point.",
+          "multiline": true
+        }
+      ],
+      "example": "Courier partners had a pain of their own, so the partnership opened doors, including interstate. Retailers met the product inside Shopify and WooCommerce, where they already worked."
+    },
+    {
+      "id": "channels",
+      "number": 14,
+      "title": "Go-to-market channels",
+      "why": "Choose one primary channel and explain why it fits your buyers.",
+      "stageId": "engine",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "channel-primary",
+          "label": "What is your one primary channel for the next 90 days, and why?",
+          "placeholder": "One channel. Name it, and say why it is first.",
+          "multiline": true
+        },
+        {
+          "id": "channel-not",
+          "label": "What will you deliberately not do yet?",
+          "placeholder": "The channels you are leaving alone on purpose.",
+          "multiline": true
+        }
+      ],
+      "example": "One route, chosen on purpose: channel partnerships with Kings Transport and Couriers Please, ahead of paid advertising. Shopify and WooCommerce were distribution, infrastructure rather than a campaign."
+    },
+    {
+      "id": "founder-sales",
+      "number": 15,
+      "title": "Founder-led sales",
+      "why": "Plan your first sales conversations and the commitment you will ask for.",
+      "stageId": "engine",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "sales-how",
+          "label": "How will you personally start and run the first conversations?",
+          "placeholder": "Who you will talk to, and how the conversation starts.",
+          "multiline": true
+        },
+        {
+          "id": "sales-ask",
+          "label": "What will you ask for at the end of a good conversation?",
+          "placeholder": "A specific ask, not “let me know what you think”.",
+          "multiline": true
+        }
+      ],
+      "example": "Founder conversations with established couriers, about their problem. The price was said out loud. When they agreed, a formal agreement was ready."
+    },
+    {
+      "id": "leads",
+      "number": 16,
+      "title": "Lead generation strategy",
+      "why": "Name where the next ten buyer conversations will come from.",
+      "stageId": "engine",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "leads-source",
+          "label": "Where will the next ten conversations come from?",
+          "placeholder": "Named people, lists, partners, or places.",
+          "multiline": true
+        },
+        {
+          "id": "leads-rhythm",
+          "label": "How many conversations a week, and how will you track them?",
+          "placeholder": "A number, and the place you will write the outcome.",
+          "multiline": true
+        }
+      ],
+      "example": "Once the decisions were written down, a narrow mix of search, SEO and remarketing was counted every week. The number that mattered was new sign-ups: 41 to 45 a week, not applause."
+    },
+    {
+      "id": "funnel",
+      "number": 17,
+      "title": "Funnel & conversion design",
+      "why": "Write the steps from a lead to a closed sale.",
+      "stageId": "engine",
+      "layout": "sales",
+      "fields": [
+        {
+          "id": "process-lead",
+          "label": "Lead",
+          "placeholder": "Where the lead comes from",
+          "multiline": false
+        },
+        {
+          "id": "process-conversation",
+          "label": "Conversation",
+          "placeholder": "What the conversation is",
+          "multiline": false
+        },
+        {
+          "id": "process-offer",
+          "label": "Offer",
+          "placeholder": "What you put in front of them",
+          "multiline": false
+        },
+        {
+          "id": "process-decision",
+          "label": "Decision",
+          "placeholder": "How they decide",
+          "multiline": false
+        },
+        {
+          "id": "process-close",
+          "label": "Close",
+          "placeholder": "What closed looks like",
+          "multiline": false
+        }
+      ],
+      "example": "A low barrier to try it, a fixed offer, and paperwork ready so a yes became a signed relationship. Lead, conversation, offer, decision, close."
+    },
+    {
+      "id": "validation",
+      "number": 18,
+      "title": "MVP testing & market validation",
+      "why": "Choose an assumption to test, a method and a success measure.",
+      "stageId": "launch",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "test-assumption",
+          "label": "What is the single assumption you most need to test in the next 30 days?",
+          "placeholder": "One assumption. If it is wrong, the plan changes.",
+          "multiline": true
+        },
+        {
+          "id": "test-method",
+          "label": "Who will you test it with, what will you show them, and what does a yes look like?",
+          "placeholder": "The people, the thing they will see, and the signal that counts.",
+          "multiline": true
+        }
+      ],
+      "example": "The risky assumptions were tested as a real service: the price, the courier partnerships, and ordering from inside Shopify and WooCommerce."
+    },
+    {
+      "id": "metrics",
+      "number": 19,
+      "title": "Metrics & traction indicators",
+      "why": "Choose the measures you will review each week.",
+      "stageId": "launch",
+      "layout": "fields",
+      "fields": [
+        {
+          "id": "metrics-weekly",
+          "label": "Which three numbers will you review every week?",
+          "placeholder": "Three numbers, not a dashboard.",
+          "multiline": true
+        },
+        {
+          "id": "metrics-traction",
+          "label": "What would early traction look like in 90 days?",
+          "placeholder": "A number a mentor could check.",
+          "multiline": true
+        }
+      ],
+      "example": "A short list of numbers, reviewed every week. A narrow search mix later brought 41 to 45 new sign-ups a week, because someone was counting."
+    },
+    {
+      "id": "plan",
+      "number": 20,
+      "title": "90-day launch plan",
+      "why": "Set outcomes for days 1–30, 31–60 and 61–90.",
+      "stageId": "launch",
+      "layout": "phases",
+      "fields": [
+        {
+          "id": "goal-clear",
+          "label": "Days 1–30: Get clear",
+          "placeholder": "The problem, the customer and the price can be said out loud.",
+          "multiline": false
+        },
+        {
+          "id": "goal-test",
+          "label": "Days 31–60: Test",
+          "placeholder": "Ten pricing conversations and one channel, with a pass or fail.",
+          "multiline": false
+        },
+        {
+          "id": "goal-launch",
+          "label": "Days 61–90: Launch",
+          "placeholder": "A repeatable path from lead to close, and a number you can point at.",
+          "multiline": false
+        }
+      ],
+      "example": "The plan was written down, sequenced and dated. That is what separated a launch from a list of intentions. Days 1–30 get clear, days 31–60 test, days 61–90 launch."
+    }
+  ],
+  "categories": [
+    {
+      "id": "problem-gravity",
+      "number": 1,
+      "title": "Problem Gravity",
+      "question": "Are you solving something real?",
+      "note": "This is where most start-ups fail early.",
+      "criteria": [
+        {
+          "id": "pg-clarity",
+          "name": "Clarity of Problem",
+          "question": "Is the problem specific, painful, and well-articulated?"
+        },
+        {
+          "id": "pg-customer",
+          "name": "Target Customer Definition",
+          "question": "Is there a clearly defined ICP (not everyone!)?"
+        },
+        {
+          "id": "pg-solution",
+          "name": "Solution Relevance",
+          "question": "Does the product directly solve the problem?"
+        },
+        {
+          "id": "pg-evidence",
+          "name": "Evidence of Demand",
+          "question": "Interviews, waitlists, early users, pilot customers?"
+        },
+        {
+          "id": "pg-urgency",
+          "name": "Frequency & Urgency",
+          "question": "Is this a “nice to have” or a “must solve now”?"
+        }
+      ]
+    },
+    {
+      "id": "market-advantage",
+      "number": 2,
+      "title": "Market Advantage",
+      "question": "Is this worth building?",
+      "criteria": [
+        {
+          "id": "ma-size",
+          "name": "Market Size & Accessibility",
+          "question": "Is there a reachable and meaningful market?"
+        },
+        {
+          "id": "ma-competitive",
+          "name": "Competitive Landscape Awareness",
+          "question": "Do you understand competitors and alternatives?"
+        },
+        {
+          "id": "ma-usp",
+          "name": "Differentiation / USP",
+          "question": "Why you vs. everyone else?"
+        },
+        {
+          "id": "ma-positioning",
+          "name": "Positioning Clarity",
+          "question": "Can you clearly articulate who we’re for and why we win?"
+        },
+        {
+          "id": "ma-timing",
+          "name": "Timing",
+          "question": "Is the market ready now?"
+        }
+      ]
+    },
+    {
+      "id": "gtm-engine",
+      "number": 3,
+      "title": "Go-To-Market Engine",
+      "question": "Do you know how you’ll actually get customers?",
+      "criteria": [
+        {
+          "id": "ge-channel",
+          "name": "Channel Strategy",
+          "question": "Clear acquisition channels (not vague social media follower metrics)"
+        },
+        {
+          "id": "ge-journey",
+          "name": "Customer Journey Mapping",
+          "question": "Awareness → consideration → conversion defined?"
+        },
+        {
+          "id": "ge-message",
+          "name": "Messaging & Offer",
+          "question": "Clear value proposition and call-to-action?"
+        },
+        {
+          "id": "ge-leads",
+          "name": "Lead Generation Plan",
+          "question": "Specific campaigns, not just ideas?"
+        },
+        {
+          "id": "ge-traction",
+          "name": "Early Traction or Testing",
+          "question": "Have you tried anything yet?"
+        }
+      ]
+    },
+    {
+      "id": "product-reality",
+      "number": 4,
+      "title": "Product Reality",
+      "question": "Can you actually deliver?",
+      "criteria": [
+        {
+          "id": "pr-mvp",
+          "name": "MVP Definition",
+          "question": "Clear version 1 (not overbuilt)"
+        },
+        {
+          "id": "pr-ux",
+          "name": "Usability / UX",
+          "question": "Is it intuitive and usable?"
+        },
+        {
+          "id": "pr-delivery",
+          "name": "Delivery Capability",
+          "question": "Can you fulfil what you sell?"
+        },
+        {
+          "id": "pr-feedback",
+          "name": "Feedback Loops",
+          "question": "Mechanisms for learning and iteration?"
+        },
+        {
+          "id": "pr-scale",
+          "name": "Scalability Potential",
+          "question": "Can it grow beyond manual effort?"
+        }
+      ]
+    },
+    {
+      "id": "commercial",
+      "number": 5,
+      "title": "Commercial Viability",
+      "question": "Will this make money?",
+      "criteria": [
+        {
+          "id": "cv-revenue",
+          "name": "Revenue Model Clarity",
+          "question": "How do you make money?"
+        },
+        {
+          "id": "cv-pricing",
+          "name": "Pricing Strategy",
+          "question": "Thoughtful vs. guessed?"
+        },
+        {
+          "id": "cv-unit",
+          "name": "Unit Economics Awareness",
+          "question": "Basic understanding of cost vs. revenue?"
+        },
+        {
+          "id": "cv-sales",
+          "name": "Sales Process Defined",
+          "question": "How does a customer actually buy?"
+        },
+        {
+          "id": "cv-pipeline",
+          "name": "Revenue Traction / Pipeline",
+          "question": "Early sales, letter of intent, or pipeline?"
+        }
+      ]
+    },
+    {
+      "id": "founder",
+      "number": 6,
+      "title": "Founder Optimisation",
+      "question": "Can you actually pull this off?",
+      "note": "This is your secret weapon category.",
+      "criteria": [
+        {
+          "id": "fo-vision",
+          "name": "Founder Clarity & Vision",
+          "question": "Clear why, direction, and conviction?"
+        },
+        {
+          "id": "fo-speed",
+          "name": "Speed of Execution",
+          "question": "Are you in market or overthinking?"
+        },
+        {
+          "id": "fo-skills",
+          "name": "Skill Coverage",
+          "question": "Do you have (or have access to) key capabilities?"
+        },
+        {
+          "id": "fo-coach",
+          "name": "Coachability & Adaptability",
+          "question": "Will you listen and iterate? Fail fast? Pivot?"
+        },
+        {
+          "id": "fo-consistency",
+          "name": "Consistency & Momentum",
+          "question": "Are you showing up regularly?"
+        }
+      ]
+    }
+  ],
+  "bands": [
+    {
+      "id": "launch",
+      "label": "Launch Ready",
+      "range": "130–150",
+      "min": 130,
+      "max": 150,
+      "description": "You’re not guessing anymore — you’re executing. Strong clarity on customer, problem and positioning.",
+      "next": "Now double down on channels, messaging and conversion."
+    },
+    {
+      "id": "momentum",
+      "label": "Momentum Building",
+      "range": "100–129",
+      "min": 100,
+      "max": 129,
+      "description": "You’re on the right path but not consistent yet. A solid foundation with key gaps holding back traction.",
+      "next": "Next: focus, simplify, and build a repeatable GTM engine."
+    },
+    {
+      "id": "stalling",
+      "label": "At Risk of Stalling",
+      "range": "70–99",
+      "min": 70,
+      "max": 99,
+      "description": "Busy, but not building momentum. Positioning, offer or target customer is still too vague.",
+      "next": "Next: pause, simplify, and rebuild your foundations properly."
+    },
+    {
+      "id": "idea",
+      "label": "Idea Stage / Not Ready",
+      "range": "Below 70",
+      "min": 0,
+      "max": 69,
+      "description": "You don’t have a go-to-market plan yet — you have a concept.",
+      "next": "Next: validate the problem, test demand, and prove willingness to pay."
+    }
+  ]
+}
