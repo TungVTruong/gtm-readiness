@@ -1,6 +1,10 @@
 # GTM Readiness
 
-A standalone, mobile-responsive assessment based on the supplied GoFetch / Greywoods slide deck and compiled initial site. This folder is isolated from Scale Safe Mission Control. It has no external dependencies, API calls or account requirement.
+A private, in-browser go-to-market check. Six questions produce an evidence score, a band, the thinnest areas and one experiment. The optional 150-point scorecard, four moves and 90-day plan stay in the same workspace. There is no account, no analytics and no email capture: sending the report to an inbox would need a backend or a new service.
+
+The call-to-action link is the `BOOKING_LINK` constant in `site.mjs`. Replace `{{BookingLink}}` there, and only there.
+
+The canonical public URL in `index.html`, `site.mjs`, `robots.txt` and `sitemap.xml` is `https://gtm-fieldwork.vercel.app/`. This repository’s Vercel project does not currently publish that host. Point the `gtm-fieldwork` Vercel project at this repo, with the build command `npm run build` and the output directory `dist`, or deploy `dist/` with the Vercel CLI.
 
 Run with Node.js 22 or later:
 
@@ -29,7 +33,7 @@ The static build is in `dist/`. The Vercel project uses the repository root and 
 - Keep completion and reassessment separate. Completing a task never changes its score. Owners and dates are optional.
 - Retain all 20 original workbook elements, field IDs, worked examples and three 90-day phases. The workbook is accessible in any order.
 - Save personal answers locally. Sample answers live separately in memory and reset on reload. Sample reports and backups are labelled.
-- Export a report through the browser print dialogue, or a JSON backup. Reports include the quick check, any started full scorecard and written workbook notes; unanswered workbook pages are omitted. Restore version-one, version-two and current version-three backups after confirming replacement.
+- Download a designed PDF, plus Markdown or Word with the same content, or a JSON backup. The PDF includes the score, the band, the date, the name or company if one was given, the thinnest areas, the experiment, the four moves and the 90-day plan. Restore version-one, version-two and current version-three backups after confirming replacement.
 
 ## Source and maintenance
 
@@ -41,4 +45,4 @@ See [the decision rationale](DESIGN-NOTES.md) for the scope removed from the def
 
 The app uses native radios, fieldsets, buttons, inputs and dialogs, keyboard focus handling, safe-area padding, 16px input text and reduced-motion support. Browser breakpoint checks do not replace testing the software keyboard, safe areas and touch feel on a physical phone.
 
-The app bundles Source Sans 3. Typography uses a single `--tracking: 0.05em` token, applied to text and form controls at their own font sizes. The build replaces its generated `dist/` directory so removed assets do not remain in the output.
+The app bundles Source Sans 3. Body text is 18px and interface text is at least 16px. The build replaces its generated `dist/` directory so removed assets do not remain in the output. The fictional WattWise example opens from the overview and is labelled as fictional on every page and in its report.

@@ -1,231 +1,490 @@
-import { SCALE, ACTIONS, blankState, normaliseState, summary, priorities, demoState, QUICK_QUESTIONS, QUICK_VALUES, quickSummary, selectedPlan } from './model.mjs';
+import { SCALE, blankState, normaliseState, summary, demoState, QUICK_QUESTIONS, QUICK_VALUES, quickSummary, timingLabel, resultModel, reportPayload } from './model.mjs';
+import { BOOKING_LINK, SITE_URL } from './site.mjs';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#modal');
 let data;
-try { const response=await fetch('./data.json'); if (!response.ok) throw Error(); data=await response.json(); }
-catch { root.innerHTML='<main><h1>We couldn’t load the assessment.</h1><p>Please reload this page to try again.</p></main>'; throw new Error('Assessment data did not load'); }
-const personalKey='gtm-readiness-v2';
-let demo=new URLSearchParams(location.search).get('demo')==='1';
-let storageOK=true;
-let personal;
-try { const raw=localStorage.getItem(personalKey); personal=raw?normaliseState(JSON.parse(raw),data):blankState(); }
-catch { personal=blankState(); storageOK=false; }
-let state=demo?demoState(data):personal;
-let saveTimer, toastTimer;
-const escape = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={
- grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
- check:'<path d="m5 12 4 4L19 6"/>',
- score:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 3h6v4H9zM9 12l1 1 2-2M14 12h2M9 17l1 1 2-2M14 17h2"/>',
- target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
- book:'<path d="M12 5c-3-2-7-2-10-1v15c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1Zm0 0v15"/>',
- help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 0 1 6 0c0 2-3 2-3 4m0 3v.1"/>',
- download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
- chevron:'<path d="m8 10 4 4 4-4"/>',
- leaf:'<path d="M20 3c-9 0-16 2-16 9a7 7 0 0 0 12 5c4-4 4-9 4-14ZM4 21 15 10"/>',
- market:'<path d="M4 20V9m5 11V4m6 16v-8m5 8V7M2 20h20"/>',
- engine:'<path d="M5 18a8 8 0 1 1 14 0M12 12l4-4M4 19h16"/><circle cx="12" cy="12" r="1.5"/>',
- product:'<path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12M3 7l9 5 9-5M7 5l9 5"/>',
- money:'<circle cx="12" cy="12" r="9"/><path d="M15 8h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9m3-10v12"/>',
- founder:'<circle cx="12" cy="8" r="3"/><path d="M5 21v-2a7 7 0 0 1 14 0v2M4 4l1 1m14-1-1 1M12 1v1"/>',
- lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>',
- clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
- plus:'<path d="M12 4v16M4 12h16"/>',
- close:'<path d="m6 6 12 12M6 18 18 6"/>',
- file:'<path d="M14 2H5v20h14V7l-5-5Zm0 0v5h5M8 12h8M8 16h8"/>',
- settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="currentColor"/><circle cx="16" cy="17" r="3" fill="currentColor"/>'
-};
-const icon = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||icons.target}</svg>`;
-const categoryIcons=['target','market','engine','product','money','founder'];
-const navItems=[['overview','Overview','grid'],['score','Readiness check','score'],['actions','Your next move','target'],['workbook','GTM workbook','book']];
-const button=(label,attrs='',style='')=>`<button class="btn ${style}" ${attrs}>${label}</button>`;
-const scoreName=value=>value>=20?'Strong foundation':value>=15?'Building well':'Needs attention';
-function persist(){
-  if(demo) return;
-  personal=state;
-  try {localStorage.setItem(personalKey,JSON.stringify(state));storageOK=true;}
-  catch {storageOK=false;}
-  const status=document.querySelector('#save-status');
-  if(status) status.innerHTML=`${icon(storageOK?'check':'help')}<span>${storageOK?'Saved in this browser':'Not saved · export a backup'}</span>`;
-}
-function toast(message){const node=document.querySelector('#toast');node.textContent=message;node.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove('show'),4200);}
-function navigate(view){state.view=view;persist();render();window.scrollTo({top:0,behavior:'instant'});document.querySelector('#page-title')?.focus({preventScroll:true});}
-function shell(){
- if(state.view==='score'&&state.assessmentMode==='quick') return quickQuestion();
- const s=summary(state,data), ps=selectedPlan(state,data).actions;
- const nav=navItems.map(([id,label,i])=>`<button data-view="${id}" ${state.view===id?'aria-current="page"':''}>${icon(i)}${label}</button>`).join('');
- return `<aside class="sidebar"><div class="brand">GTM Readiness</div><nav class="nav" aria-label="Main navigation">${nav}</nav><div class="side-bottom"><button data-action="framework">${icon('help')}How the score works</button><button data-action="settings">${icon('settings')}Workspace settings</button></div></aside>
- <div class="shell"><header class="topbar"><button class="workspace" data-action="settings" aria-label="Open workspace settings"><span><strong>${escape(state.startupName||'Your startup')}</strong></span>${icon('chevron')}</button><div class="top-actions"><span class="saved" id="save-status">${icon(demo?'file':storageOK?'check':'help')}<span>${demo?'Sample assessment':storageOK?'Saved in this browser':'Not saved · export a backup'}</span></span>${button(icon('download')+'Export report','data-action="export"')}</div></header>
- ${demo?'<div class="sample-banner"><span><strong>Sample assessment</strong> · Fictional answers.</span><button data-action="leave-demo">Start my assessment</button></div>':''}
- <main id="main">${state.view==='overview'?overview(s,ps):state.view==='score'?scorecard(s):state.view==='actions'?actionPlan(s,ps):workbook()}
- <footer class="footer"><span>${icon('lock')} Your answers stay in this browser. Export a backup to keep a copy.</span><button data-action="framework">Based on the Greywoods GTM framework</button></footer></main></div>
- <nav class="mobile-nav" aria-label="Mobile navigation">${navItems.map(([id,label,i])=>`<button data-view="${id}" ${state.view===id?'aria-current="page"':''}>${icon(i)}<span>${{overview:'Overview',score:'Check',actions:'Next move',workbook:'Workbook'}[id]}</span></button>`).join('')}</nav>`;
-}
-function heading(title,sub,extra=''){return `<div class="page-heading"><div><h1 id="page-title" tabindex="-1">${title}</h1><p>${sub}</p></div>${extra}</div>`;}
-function quickAnswerText(q){
- const answer=state.quickAnswers[q.id];
- return answer==='unsure'?'I’m not sure':QUICK_VALUES.includes(answer)?q.options[QUICK_VALUES.indexOf(answer)][0]:'Not answered';
-}
-function overview(s){
- if(state.assessmentMode==='full')return fullOverview(s,priorities(state,data));
- const quick=quickSummary(state);
- if(quick.complete)return quickResults(s);
- return `<section class="quick-landing">${heading('Check your go-to-market readiness','Answer six questions to choose your next customer test.')}
- <div class="landing-action">${button(quick.answered?'Continue my check':'Start check','data-action="start-quick"','primary')}<p class="muted small">${quick.answered?`${quick.answered} of 6 answered. Pick up where you left off.`:'Your answers are saved in this browser.'}</p></div>
- <div class="landing-promises"><span>${icon('score')}One question at a time</span><span>${icon('help')}“I’m not sure” is a valid answer</span><span>${icon('lock')}Saved in this browser</span></div>
- <details class="deeper-option"><summary>Full 30-question scorecard</summary><p>The original 30-question assessment is available if you want a detailed score out of 150. Your short check and full scores are kept separately.</p>${button(s.rated?`Open my full scorecard (${s.rated}/30 rated)`:'Open the 30-question scorecard','data-action="start-full"','text')}</details></section>`;
-}
-function quickQuestion(){
- const q=QUICK_QUESTIONS[state.quickIndex], selected=state.quickAnswers[q.id], quick=quickSummary(state);
- return `<div class="quick-shell"><header class="quick-header"><div class="quick-brand">GTM Readiness</div><button class="btn text" data-action="exit-quick">Save and exit</button></header>${demo?'<div class="quick-sample">Sample workspace · Fictional answers</div>':''}<main id="main" class="quick-main"><div class="quick-progress"><span>${quick.complete?'Review answer':'Question'} ${state.quickIndex+1} of 6</span><span class="muted">${q.area}</span></div><div class="quick-progress-bar" role="progressbar" aria-label="Quick check completion" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${quick.answered}"><span style="width:${quick.answered/6*100}%"></span></div><form id="quick-form"><fieldset class="quick-fieldset" aria-describedby="quick-hint"><legend><h1 id="page-title" tabindex="-1">${q.question}</h1></legend><p id="quick-hint">${q.hint}</p><div class="quick-choices">${q.options.map(([title,body],i)=>`<label class="quick-choice"><input type="radio" name="quick-answer" data-quick="${q.id}" value="${QUICK_VALUES[i]}" ${selected===QUICK_VALUES[i]?'checked':''}><span><strong>${title}</strong><small>${body}</small></span></label>`).join('')}<label class="quick-choice unsure"><input type="radio" name="quick-answer" data-quick="${q.id}" value="unsure" ${selected==='unsure'?'checked':''}><span><strong>I’m not sure</strong></span></label></div></fieldset><div class="quick-controls"><button class="btn text" type="button" data-action="previous-quick" ${state.quickIndex===0?'disabled':''}>Back</button><button class="btn primary" type="submit" id="quick-continue" ${!QUICK_VALUES.includes(selected)?'disabled':''}>${state.quickIndex===5?'See my next move':'Continue'}</button></div></form><div class="quick-reassurance" id="save-status" role="status">${icon(storageOK||demo?'check':'help')}<span>${demo?'Sample answers stay separate from your assessment.':storageOK?'Saved as you go. You can change any answer.':'Browser storage is unavailable. Export a backup before leaving.'}</span></div></main></div>`;
-}
-function quickResults(full){
- const quick=quickSummary(state), plan=selectedPlan({...state,planSource:'quick'},data), first=plan.actions[0];
- return `${heading(first?'Recommended action':'Review your launch assumptions',first?'Based on your answers to the six-question check.':'You selected the strongest description for each answer.')}
- ${first?`<section class="card first-move"><h2>${first.action[0]}</h2><p class="first-reason">${first.reason}</p><p>${first.action[1]}</p>${button('Plan this move',`data-action-id="${first.id}"`,'primary')}<span class="first-timing">Suggested timing: ${first.action[5]===7?'this week':'within '+first.action[5]+' days'}</span></section>`:`<section class="card first-move"><h2>Complete the full scorecard</h2><p>The full scorecard also covers market size, unit economics and other launch requirements.</p>${button('Explore the full scorecard','data-action="start-full"','primary')}</section>`}
- <div class="section-heading"><h2>Your answers</h2><span class="small muted">${quick.answered} of 6 answered</span></div><div class="signal-list">${QUICK_QUESTIONS.map((q,i)=>`<button class="signal" data-quick-edit="${i}" aria-label="Change answer: ${q.area}"><span class="signal-copy"><strong>${q.area}</strong><small>${escape(quickAnswerText(q))}</small></span><span class="signal-change">Change</span></button>`).join('')}</div>
- ${plan.actions.length>1?`<details class="deeper-option"><summary>${plan.actions.length-1===1?'Another priority':'Other priorities'}</summary><div class="secondary-moves">${plan.actions.slice(1).map(p=>`<article><h3>${p.action[0]}</h3><p>${p.reason}</p>${button('Plan this move',`data-action-id="${p.id}"`,'text')}</article>`).join('')}</div></details>`:''}
- <details class="deeper-option"><summary>Full 30-question scorecard</summary><p>This check highlights what to test next. It doesn’t measure all 30 criteria or give a launch-readiness band.</p>${button(full.rated?`Open my full scorecard (${full.rated}/30 rated)`:'Open the 30-question scorecard','data-action="start-full"','text')}</details>`;
-}
-function scorecard(s){return fullScorecard(s);}
-function fullOverview(s,ps){
- const complete=s.complete;
- const title=complete?'Readiness assessment':'Readiness assessment';
- const next=s.band?data.bands.filter(b=>b.min>s.total).sort((a,b)=>a.min-b.min)[0]:null;
- const weakest=s.categories.toSorted((a,b)=>a.score-b.score)[0];
- return `${heading(title,complete?'Review your scores and the areas with the least evidence.':'Rate the evidence you have for each of the 30 criteria.',button(icon('score')+(complete?'Review my scores':s.rated?'Continue assessment':'Start assessment'),'data-view="score"','primary '+(complete?'':'start-cta')))}
- <div class="overview-top"><section class="card score-card" aria-labelledby="readiness-heading"><div class="card-top"><span id="readiness-heading" class="card-label">Your readiness score</span><span class="pill">${complete?'Assessment complete':s.rated?'Assessment in progress':'Ready when you are'}</span></div><div class="score-body"><div class="score-ring" role="img" aria-label="${s.rated?s.total+' out of 150 points. '+(complete?'Complete assessment.':'Provisional score.'):'Not assessed yet'}"><svg viewBox="0 0 160 160" aria-hidden="true"><circle class="track" cx="80" cy="80" r="69"/><circle class="value" cx="80" cy="80" r="69" stroke-dasharray="433.54" stroke-dashoffset="${433.54*(1-s.total/150)}"/></svg><div class="score-number"><strong>${s.rated?s.total:'–'}</strong><span>${s.rated?'out of 150':'not assessed'}</span></div></div><div class="score-copy"><h2>${complete?escape(s.band.label):s.rated?'Assessment in progress':'Not assessed'}</h2><p>${complete?(next?`${next.min-s.total} points to the next band. Reassess after collecting more evidence.`:'Keep testing your assumptions as you launch. Review the score as you collect more evidence.'):s.rated?`${30-s.rated} questions left. Your full scorecard’s band and priorities appear when all 30 are rated.`:'Rate what you can show today, from 0 to 5. No workbook required to start.'}</p></div></div><div class="card-foot"><span>${icon('score')}${s.rated} of 30 questions rated</span><span>${icon('file')}${s.evidence} evidence notes added</span></div></section>
- <section class="card focus-card"><span class="context-label">${complete?'Lowest-scoring category':'Full scorecard'}</span><h2>${complete?escape(weakest.title):'Start the assessment'}</h2><p>${complete?`${weakest.score}/25. ${weakest.id==='commercial'?'Your product is taking shape. Now test the price and the path to a sale.':escape(weakest.question)+' Start with the gaps that have the least evidence.'}`:'Rate each criterion from 0 to 5. Progress is saved in this browser.'}</p>${button(complete?'See my three priorities':s.rated?'Continue my assessment':'Score my readiness',`data-view="${complete?'actions':'score'}"`)}</section></div>
- <div class="section-heading"><h2>Category scores</h2>${button('View scorecard','data-view="score"','text')}</div><section class="dimensions" aria-label="Scores by category">${s.categories.map((c,i)=>`<button class="dimension ${complete&&c.score<15?'weak':''}" data-category="${i}" aria-label="${escape(c.title)}: ${c.rated?c.score+' out of 25, '+c.rated+' of 5 rated':'not rated'}. Edit scores."><div class="dimension-top"><strong>${escape(c.title)}</strong></div><div class="dimension-score"><b>${c.rated?c.score:'–'} <small>/ 25</small></b><small>${c.rated===5?scoreName(c.score):c.rated?c.rated+'/5 rated':'Not rated'}</small></div><div class="bar" aria-hidden="true"><span style="width:${c.score*4}%"></span></div></button>`).join('')}</section>
- <div class="section-heading"><h2>Your next 30 days</h2>${button('View action plan','data-view="actions"','text')}</div>${complete?ps.length?`<div class="priorities">${ps.map((p,i)=>`<article class="card priority"><div class="card-top"><span class="timing">${p.action[5]===7?'This week':'By day '+p.action[5]}</span></div><h3>${p.action[0]}</h3><p>${escape(p.name)} · ${p.score}/5<br>Collect evidence, then review the score.</p>${button('Make a plan',`data-action-id="${p.id}"`,'text')}</article>`).join('')}</div>`:`<div class="empty"><h3>All criteria are rated 5</h3><p>Use your workbook to plan the next launch test and review the score as the market changes.</p>${button('Open my workbook','data-view="workbook"','primary')}</div>`:`<div class="empty"><h3>Assessment incomplete</h3><p>Finish the scorecard to see the three gaps to focus on first, with a practical task and a clear measure for each.</p>${button(s.rated?'Continue assessment':'Start my assessment','data-view="score"','primary')}${!demo?button('Explore a sample','data-action="demo"','text'):''}</div>`}`;
-}
-function fullScorecard(s){
- const c=s.categories[state.category];
- return `${heading('Full readiness scorecard','All 30 original criteria, with their original scoring bands.')}<div class="full-mode-note">${button('Use the six-question check instead','data-action="start-quick"','text')}</div>
- <div class="assessment-layout"><nav class="category-nav" aria-label="Assessment categories">${s.categories.map((c,i)=>`<button data-category="${i}" ${state.category===i?'aria-current="step"':''}><span class="step-number">${c.rated===5?icon('check'):i+1}</span><span>${c.title}<small>${c.rated} of 5 rated · ${c.score}/25</small></span></button>`).join('')}</nav><section class="assessment-main"><div class="assessment-intro"><div class="context-label muted">CATEGORY ${state.category+1} OF 6</div><h2>${c.title}</h2><p>${c.question}</p></div>
- <details class="score-guide"><summary>What does each score mean?</summary><div class="scale-grid">${SCALE.map(([title,body],i)=>`<div><strong>${i} · ${title}</strong><p>${body}</p></div>`).join('')}</div></details>
- <div id="criteria">${c.criteria.map(q=>`<fieldset class="card criterion"><legend>${q.name}</legend><p>${q.question}</p><div class="rating">${SCALE.map(([title],i)=>`<label><input type="radio" name="${q.id}" value="${i}" ${state.scores[q.id]===i?'checked':''} aria-label="${i} out of 5: ${title}"><span aria-hidden="true">${i}</span></label>`).join('')}</div><div class="rating-caption"><span>0 · Not in place</span><span id="caption-${q.id}">${state.scores[q.id]!==undefined?escape(SCALE[state.scores[q.id]][0]):'Not rated'}</span><span>5 · Proven</span></div><details class="criterion-details" ${state.evidence[q.id]?'open':''}><summary>Add evidence or see what to test</summary><p><strong>Useful evidence:</strong> ${ACTIONS[q.id][2]}</p><label for="evidence-${q.id}">What supports your score? <span class="muted">(optional)</span></label><textarea id="evidence-${q.id}" data-evidence="${q.id}" placeholder="A customer quote, test result, link or lesson…" maxlength="10000">${escape(state.evidence[q.id])}</textarea></details></fieldset>`).join('')}</div>
- <div class="assessment-footer"><div><div class="muted" id="assessment-count" aria-live="polite" aria-atomic="true">${s.rated}/30 rated · ${s.total}/150${!s.complete?' provisional':''}</div><div class="progress-track" role="progressbar" aria-label="Assessment completion" aria-valuemin="0" aria-valuemax="30" aria-valuenow="${s.rated}"><span style="width:${s.rated/30*100}%"></span></div></div><div class="buttons">${button('Back','data-action="previous-category" '+(state.category===0?'disabled':''))}${button(state.category===5?(s.complete?'See my results':'Review missing scores'):'Next category','data-action="next-category"','primary')}</div></div></section></div>`;
-}
-function actionPlan(){
- const plan=selectedPlan(state,data),ps=plan.actions;
- const finished=ps.filter(p=>state.completed[p.id]).length;
- if(!plan.complete)return `${heading('Complete your readiness check','Answer six questions to get a useful starting point.')}<div class="empty"><h2>Let your answers set the priority.</h2><p>No need to complete the full scorecard first.</p>${button('Start the six-question check','data-action="start-quick"','primary')}</div>`;
- if(!ps.length)return `${heading('Review your next customer test','You selected the strongest description for each answer.')}<div class="empty"><p>There are no gaps among the answers you selected. This is a self-assessment, not a prediction of commercial success.</p>${button('Plan my next test','data-element-id="validation"','primary')}</div>`;
- return `${heading('Your action plan','Choose a date for the first test.')}
- <p class="plan-context">${plan.source==='quick'?'Based on your six-question check.':'Based on your full 30-question scorecard.'} ${finished} of ${ps.length} suggested actions completed.</p>
- ${actionCard(ps[0],0,plan.source)}
- ${ps.length>1?`<details class="other-priorities"><summary>${ps.length-1===1?'Another priority':'Other priorities'}</summary><div class="action-list">${ps.slice(1).map((p,i)=>actionCard(p,i+1,plan.source)).join('')}</div></details>`:''}
- ${summary(state,data).complete&&quickSummary(state).complete?`<details class="deeper-option"><summary>Change which assessment informs this plan</summary><p>The short check and full scorecard can surface different gaps. They use separate answers.</p>${button(plan.source==='quick'?'Use my full scorecard priorities':'Use my quick check priorities',`data-action="${plan.source==='quick'?'full-plan':'quick-plan'}"`,'text')}</details>`:''}`;
-}
-function actionCard(p,index,source){
- return `<article class="card action-card ${state.completed[p.id]?'is-done':''}" id="action-${p.id}"><div class="action-header"><div class="action-title"><div><h2>${p.action[0]}</h2><p>${source==='quick'?escape(p.reason):escape(p.category)+' · '+escape(p.name)+' · '+p.score+'/5'}</p></div></div><span class="timing">${p.action[5]===7?'This week':'By day '+p.action[5]}</span></div><p>${p.action[1]}</p><div class="success"><strong>What to collect</strong>${p.action[2]}</div><div class="task-controls"><div class="field"><label for="date-${p.id}">When will you do this?</label><input type="date" id="date-${p.id}" data-date="${p.id}" value="${escape(state.tasks[p.id]?.date)}"></div>${button(icon('book')+'Work on this',`data-element-id="${p.action[3]}"`,'primary')}</div><details class="action-extra"><summary>Assign someone else</summary><div class="field"><label for="owner-${p.id}">Who owns this?</label><input id="owner-${p.id}" data-owner="${p.id}" value="${escape(state.tasks[p.id]?.owner)}" placeholder="You, unless you assign someone else" maxlength="100"></div></details><div class="task-controls"><label class="task-check"><input type="checkbox" data-complete="${p.id}" ${state.completed[p.id]?'checked':''}>I’ve done the work and recorded the outcome</label>${button(source==='quick'?'Review my answer':'Reassess this score',source==='quick'?`data-quick-edit="${QUICK_QUESTIONS.findIndex(q=>q.id===p.quickId)}"`:`data-reassess="${p.id}"`,'text')}</div><p class="hint">Doing the task doesn’t change your assessment. Update your answer when you have new evidence.</p></article>`;
-}
-function workbook(){
- const e=data.elements[state.element], stage=data.stages.find(s=>s.id===e.stageId);
- const filled=data.elements.filter(e=>e.fields.some(f=>state.answers[f.id]?.trim())).length;
- let body=e.layout==='phases'?data.phases.map(p=>`<section class="phase"><span class="context-label muted">${p.days}</span><h3>${p.name}</h3><p>${p.workstreams.join(' · ')}</p><div class="field"><label for="${p.fieldId}">${p.prompt}</label><textarea id="${p.fieldId}" data-answer="${p.fieldId}" placeholder="${p.placeholder}" maxlength="10000">${escape(state.answers[p.fieldId])}</textarea></div></section>`).join(''):e.fields.map(f=>`<div class="field"><label for="${f.id}">${f.label}</label>${f.multiline?`<textarea id="${f.id}" data-answer="${f.id}" placeholder="${escape(f.placeholder)}" maxlength="10000">${escape(state.answers[f.id])}</textarea>`:`<input id="${f.id}" data-answer="${f.id}" value="${escape(state.answers[f.id])}" placeholder="${escape(f.placeholder)}" maxlength="10000">`}</div>`).join('');
- return `${heading('GTM workbook','Record your launch decisions across 20 planning topics.')}
- <div class="workbook-layout"><nav class="workbook-nav" aria-label="Workbook elements"><div class="progress-text">${filled} of 20 elements started</div><div class="progress-track"><span style="width:${filled*5}%"></span></div>${data.stages.map(s=>`<h3>${s.title}</h3>${data.elements.filter(e=>e.stageId===s.id).map(e=>`<button data-element="${e.number-1}" ${state.element===e.number-1?'aria-current="step"':''}><span>${e.number}</span>${e.title}</button>`).join('')}`).join('')}</nav><section><article class="card workbook-body"><div class="context-label muted">${stage.title} · ${e.number} OF 20</div><h2>${e.title}</h2><p>${escape(e.why)}</p>${e.layout==='problem'?`<div class="problem-sentence" id="problem-sentence">${problemSentence()}</div>`:''}${body}<details class="example"><summary>A worked example from GoFetch</summary><p>${escape(e.example)}</p></details></article><div class="assessment-footer"><span class="muted">Element ${e.number} of 20</span><div class="buttons">${button('Previous','data-action="previous-element" '+(state.element===0?'disabled':''))}${button(state.element===19?'Back to overview':'Next element','data-action="next-element"','primary')}</div></div></section></div>`;
-}
-function problemSentence(){return data.problemFields.map(f=>`${escape(f.connector)} <span>${escape(state.answers[f.id]?.trim()||'['+f.placeholder+']')}</span>`).join(' ')+'.';}
-function render(){root.innerHTML=shell();document.title=(state.view==='score'&&state.assessmentMode==='quick'?QUICK_QUESTIONS[state.quickIndex].question:({overview:'Your next move',score:'Full readiness scorecard',actions:'Your next move',workbook:'GTM workbook'}[state.view]))+' · GTM Readiness';}
-function showModal(title,body){modal.innerHTML=`<button class="dialog-close" data-action="close-modal" aria-label="Close dialog">${icon('close')}</button><h2 id="modal-title">${title}</h2>${body}`;modal.showModal();}
-function openElement(id){const i=data.elements.findIndex(e=>e.id===id);if(i>=0){state.element=i;navigate('workbook');}}
-function openCategory(index){state.assessmentMode='full';state.planSource='full';state.category=Math.min(5,Math.max(0,Number(index)));navigate('score');}
-function toggleDemo(value){if(!demo) personal=state;demo=value;state=demo?demoState(data):personal;const u=new URL(location.href);if(demo)u.searchParams.set('demo','1');else u.searchParams.delete('demo');history.replaceState({},'',u);render();window.scrollTo(0,0);toast(demo?'Sample workspace. These answers are fictional.':'Your assessment is open.');}
-const handlers={
- 'start-quick':()=>{state.assessmentMode='quick';state.planSource='quick';const next=QUICK_QUESTIONS.findIndex(q=>!QUICK_VALUES.includes(state.quickAnswers[q.id]));state.quickIndex=next<0?0:next;navigate('score');},
- 'start-full':()=>{state.assessmentMode='full';state.planSource='full';navigate('score');},
- 'exit-quick':()=>navigate('overview'),
- 'previous-quick':()=>{state.quickIndex=Math.max(0,state.quickIndex-1);navigate('score');},
- 'full-plan':()=>{state.assessmentMode='full';state.planSource='full';navigate('actions');},
- 'quick-plan':()=>{state.assessmentMode='quick';state.planSource='quick';navigate('actions');},
- 'close-modal':()=>modal.close(),
- name:()=>showModal('Startup name',`<p>Your startup’s name appears on your assessment and exported report.</p><form id="name-form"><div class="field"><label for="startup-name">Startup name</label><input id="startup-name" name="startupName" maxlength="100" value="${escape(state.startupName)}" placeholder="Your startup" autocomplete="organization"></div><div class="modal-actions"><button class="btn primary" type="submit">Save name</button></div></form>`),
- framework:()=>showModal('About this assessment',`<p>Start with six concrete questions to choose a useful next experiment. This short check doesn’t give a numeric readiness score.</p><p>The optional full Greywoods framework has six categories, each worth 25 points. Rate five criteria per category from 0 to 5.</p><div class="framework-bands">${data.bands.map(b=>`<div><strong>${b.label}</strong><span>${b.range}</span></div>`).join('')}</div><p>Your band appears only after all 30 criteria are rated. A score of zero is an answer; an unrated question is still unknown.</p><p>The score is a self-assessment, not a prediction of commercial success. Evidence notes are not independently verified.</p><p class="small">Framework source: GoFetch GTM, Greywoods Breakfast Club. Recommendations and evidence anchors are additions to help you act on the score.</p>`),
- export:()=>showModal('Export assessment',`<p>${demo?'This export contains clearly labelled fictional sample data.':'Your report includes your score, evidence notes, action plan and workbook answers.'} ${quickSummary(state).answered?'Your quick check is included without a numeric readiness score.':summary(state,data).complete?'':'Any incomplete full score will be marked provisional.'}</p><div class="export-options"><button class="export-option" data-action="print">${icon('file')}<span><strong>Print or save as PDF</strong><small>Opens your browser’s print dialogue.</small></span></button><button class="export-option" data-action="backup">${icon('download')}<span><strong>Download a backup</strong><small>A JSON file you can restore later.</small></span></button></div>`),
- settings:()=>showModal('Workspace settings',`<p>${demo?'You’re exploring a sample. Your own assessment is kept separately.':'Your answers are saved only in this browser. Back them up before switching devices or clearing browser data.'}</p><div class="export-options"><button class="export-option" data-action="name">${icon('founder')}<span><strong>Edit startup name</strong><small>Personalise your assessment and report.</small></span></button><button class="export-option" data-action="backup">${icon('download')}<span><strong>Download a backup</strong><small>Keep a portable copy of your progress.</small></span></button>${!demo?'<label class="export-option">'+icon('file')+'<span><strong>Restore a backup</strong><small>Select a GTM Readiness JSON backup.</small><input id="import-file" type="file" accept=".json,application/json"></span></label>':''}<button class="export-option" data-action="${demo?'leave-demo':'demo'}">${icon('leaf')}<span><strong>${demo?'Return to my assessment':'Explore a sample'}</strong><small>${demo?'Your answers are kept separate.':'See a completed example without changing your answers.'}</small></span></button>${!demo?'<button class="btn danger" data-action="reset">Clear this assessment</button>':''}</div>`),
- demo:()=>{modal.close();toggleDemo(true);},
- 'leave-demo':()=>{modal.close();toggleDemo(false);},
- 'previous-category':()=>openCategory(state.category-1),
- 'next-category':()=>{if(state.category<5)openCategory(state.category+1);else if(summary(state,data).complete){state.planSource='full';navigate('overview');}else{const i=data.categories.findIndex(c=>c.criteria.some(q=>state.scores[q.id]===undefined));openCategory(i);toast('Rate the remaining questions to complete your snapshot.');}},
- 'previous-element':()=>{state.element=Math.max(0,state.element-1);navigate('workbook');},
- 'next-element':()=>{if(state.element===19)navigate('overview');else{state.element++;navigate('workbook');}},
- print:()=>{makeReport();modal.close();window.print();},
- backup:()=>{const content={...state,kind:demo?'sample':'personal',exportedAt:new Date().toISOString()};const a=document.createElement('a');const u=URL.createObjectURL(new Blob([JSON.stringify(content,null,2)],{type:'application/json'}));a.href=u;a.download=`gtm-readiness-${demo?'sample':(state.startupName||'backup').toLowerCase().replace(/[^a-z0-9]+/g,'-')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast('Backup downloaded. Keep it somewhere safe.');},
- reset:()=>showModal('Clear this assessment?',`<p>This clears your saved name, quick-check answers, full scores, evidence, actions and workbook in this browser. Download a backup first if you want to keep them.</p><div class="modal-actions">${button('Keep my answers','data-action="close-modal"')}${button('Download backup','data-action="backup"')}${button('Clear assessment','data-action="confirm-reset"','danger')}</div>`),
- 'confirm-reset':()=>{state=blankState();personal=state;persist();modal.close();render();toast('Assessment cleared.');}
-};
-document.addEventListener('click',event=>{
- const el=event.target.closest('button[data-view],button[data-action],button[data-category],button[data-element],button[data-element-id],button[data-action-id],button[data-reassess],button[data-quick-edit]');if(!el)return;
- if(el.dataset.view){if(el.dataset.view==='score'&&state.assessmentMode==='quick'&&!quickSummary(state).complete){const next=QUICK_QUESTIONS.findIndex(q=>!QUICK_VALUES.includes(state.quickAnswers[q.id]));state.quickIndex=Math.max(0,next);}navigate(el.dataset.view);return;}
- if(el.dataset.quickEdit!==undefined){state.assessmentMode='quick';state.planSource='quick';state.quickIndex=Number(el.dataset.quickEdit);navigate('score');return;}
- if(el.dataset.category!==undefined){openCategory(el.dataset.category);return;}
- if(el.dataset.element!==undefined){state.element=Number(el.dataset.element);navigate('workbook');return;}
- if(el.dataset.elementId){openElement(el.dataset.elementId);return;}
- if(el.dataset.actionId){navigate('actions');const target=document.getElementById('action-'+el.dataset.actionId);if(target?.closest('details'))target.closest('details').open=true;target?.scrollIntoView({block:'center',behavior:'instant'});return;}
- if(el.dataset.reassess){state.assessmentMode='full';const id=el.dataset.reassess;openCategory(data.categories.findIndex(c=>c.criteria.some(q=>q.id===id)));document.querySelector(`input[name="${id}"]`)?.focus();return;}
- if(el.dataset.action){if(modal.open&&!['close-modal','print','backup','confirm-reset'].includes(el.dataset.action))modal.close();handlers[el.dataset.action]?.();}
-});
-document.addEventListener('submit',event=>{
- if(event.target.id==='quick-form'){
-  event.preventDefault();
-  const q=QUICK_QUESTIONS[state.quickIndex];
-  if(!QUICK_VALUES.includes(state.quickAnswers[q.id]))return;
-  state.planSource='quick';
-  if(state.quickIndex<5){state.quickIndex++;navigate('score');}
-  else if(quickSummary(state).complete)navigate('overview');
-  else {state.quickIndex=QUICK_QUESTIONS.findIndex(q=>!QUICK_VALUES.includes(state.quickAnswers[q.id]));navigate('score');}
-  return;
- }
- if(event.target.id!=='name-form')return;event.preventDefault();state.startupName=new FormData(event.target).get('startupName').trim().slice(0,100);persist();modal.close();render();toast('Workspace name saved.');
-});
-document.addEventListener('input',event=>{
- const el=event.target;
- if(el.dataset.evidence){state.evidence[el.dataset.evidence]=el.value;}
- else if(el.dataset.answer){state.answers[el.dataset.answer]=el.value;const sentence=document.querySelector('#problem-sentence');if(sentence)sentence.innerHTML=problemSentence();}
- else if(el.dataset.owner||el.dataset.date){const id=el.dataset.owner||el.dataset.date;state.tasks[id]??={owner:'',date:''};state.tasks[id][el.dataset.owner?'owner':'date']=el.value;}
- else return;
- clearTimeout(saveTimer);saveTimer=setTimeout(persist,180);
-});
-document.addEventListener('change',async event=>{
- const el=event.target;
- if(el.dataset.quick&&QUICK_VALUES.includes(el.value)){
-  state.quickAnswers[el.dataset.quick]=el.value;state.planSource='quick';persist();
-  document.querySelector('#quick-continue').disabled=false;
-  const progress=document.querySelector('.quick-progress-bar');const answered=quickSummary(state).answered;
-  progress.setAttribute('aria-valuenow',answered);progress.firstElementChild.style.width=`${answered/6*100}%`;
- } else if(el.type==='radio'&&data.categories.some(c=>c.criteria.some(q=>q.id===el.name))){
-  state.scores[el.name]=Number(el.value);persist();
-  // Preserve focus and open evidence fields while updating derived values.
-  const y=window.scrollY, focus=el;const s=summary(state,data);
-  document.querySelector('#caption-'+el.name).textContent=SCALE[Number(el.value)][0];
-  document.querySelector('#assessment-count').textContent=`${s.rated}/30 rated · ${s.total}/150${s.complete?'':' provisional'}`;
-  const progress=document.querySelector('[role="progressbar"]');progress.setAttribute('aria-valuenow',s.rated);progress.firstElementChild.style.width=`${s.rated/30*100}%`;
-  const nav=document.querySelector('.category-nav');nav.innerHTML=s.categories.map((c,i)=>`<button data-category="${i}" ${state.category===i?'aria-current="step"':''}><span class="step-number">${c.rated===5?icon('check'):i+1}</span><span>${c.title}<small>${c.rated} of 5 rated · ${c.score}/25</small></span></button>`).join('');
-  if(state.category===5)document.querySelector('[data-action="next-category"]').textContent=s.complete?'See my results':'Review missing scores';
-  focus.focus({preventScroll:true});window.scrollTo(0,y);
- } else if(el.dataset.complete){state.completed[el.dataset.complete]=el.checked;persist();const y=window.scrollY;render();window.scrollTo(0,y);document.querySelector(`[data-complete="${el.dataset.complete}"]`)?.focus({preventScroll:true});}
- else if(el.id==='import-file'){
-  const file=el.files[0];if(!file)return;
-  try {if(file.size>2_000_000)throw Error('This backup is too large. Use a file smaller than 2 MB.');const raw=JSON.parse(await file.text());if(raw.kind==='sample')throw Error('This is a sample backup. Explore a sample from workspace settings instead.');const next=normaliseState(raw,data);showModal('Restore this assessment?',`<p>Restore ${escape(next.startupName||'an untitled startup')} with ${quickSummary(next).answered} quick-check answers and ${summary(next,data).rated} full scores? This will replace the answers currently saved in this browser.</p><div class="modal-actions">${button('Download current backup','data-action="backup"')}<button class="btn primary" id="confirm-import">Restore backup</button></div>`);document.querySelector('#confirm-import').addEventListener('click',()=>{state=next;persist();modal.close();render();toast('Backup restored.');},{once:true});}
-  catch(error){toast(error instanceof SyntaxError?'This file isn’t valid JSON. Choose a GTM Readiness backup.':error.message);}
- }
-});
-window.addEventListener('pagehide',persist);
-window.addEventListener('beforeprint',makeReport);
-function makeReport(){
- const s=summary(state,data),quick=quickSummary(state),plan=selectedPlan(state,data),ps=plan.actions;
- const date=new Intl.DateTimeFormat('en-AU',{dateStyle:'long',timeZone:'Australia/Melbourne'}).format(new Date());
- const written=data.elements.filter(e=>e.fields.some(f=>state.answers[f.id]?.trim()));
- document.querySelector('#print-report').innerHTML=`<h1>GTM Readiness</h1><p><strong>${escape(state.startupName||'Your startup')}</strong> · ${date}</p>${demo?'<p><strong>SAMPLE REPORT · All answers are fictional.</strong></p>':''}
- ${quick.answered?`<h2>Six-question check</h2><p>${quick.answered}/6 answered. This short check identifies experiments to run. It is not a score out of 150 or a launch-readiness band.</p><table><thead><tr><th>Question</th><th>Your answer</th></tr></thead><tbody>${QUICK_QUESTIONS.map(q=>`<tr><td>${q.question}</td><td>${escape(quickAnswerText(q))}</td></tr>`).join('')}</tbody></table>`:''}
- <h2>Your next move</h2><p>${plan.complete?'Based on your '+(plan.source==='quick'?'six-question check.':'full scorecard.'):'Finish the six-question check or the full scorecard to get a priority.'}</p>${ps.map((p,i)=>`<section class="report-section"><h3>${i+1}. ${p.action[0]}</h3><p>${p.action[1]}</p><p><strong>Evidence to collect:</strong> ${p.action[2]}</p><p>Suggested timing: day ${p.action[5]} · Owner: ${escape(state.tasks[p.id]?.owner||'You')} · Target: ${escape(state.tasks[p.id]?.date||'Not set')} · ${state.completed[p.id]?'Work completed; review the evidence.':'Work to do.'}</p></section>`).join('')}
- ${s.rated?`<h2>Full readiness scorecard</h2><p>${s.complete?`<strong>${s.total}/150 · ${s.band.label}</strong>`:`<strong>Provisional: ${s.total}/150 · ${s.rated}/30 rated.</strong> Complete all 30 before using a readiness band.`}</p>${s.categories.map(c=>`<h3>${c.title} · ${c.score}/25 · ${c.rated}/5 rated</h3><table><thead><tr><th>Criterion</th><th>Score</th><th>Evidence notes</th></tr></thead><tbody>${c.criteria.map(q=>`<tr><td>${q.name}</td><td>${state.scores[q.id]??'Unrated'}</td><td>${escape(state.evidence[q.id]||'No evidence note added.')}</td></tr>`).join('')}</tbody></table>`).join('')}`:''}
- ${written.length?`<h2>Your workbook notes</h2>${written.map(e=>`<section class="report-section"><h3>${e.title}</h3>${e.fields.filter(f=>state.answers[f.id]?.trim()).map(f=>`<p><strong>${escape(f.label)}</strong><br>${escape(state.answers[f.id]).replaceAll('\n','<br>')}</p>`).join('')}</section>`).join('')}`:''}
- <p><small>These are self-reported answers, not independently verified evidence or a prediction of commercial success. The full scorecard retains the original GoFetch / Greywoods framework and thresholds. The six-question triage and suggested experiments are app additions. Quick answers never populate full scores.</small></p>`;
+try {
+  const response = await fetch('./data.json');
+  if (!response.ok) throw Error();
+  data = await response.json();
+} catch {
+  root.innerHTML = '<main id="main"><h1>This page didn’t load.</h1><p>Reload it to try again. Nothing has been sent anywhere.</p></main>';
+  throw new Error('Assessment data did not load');
 }
 
+const personalKey = 'gtm-readiness-v2';
+let demo = new URLSearchParams(location.search).get('demo') === '1';
+let storageOK = true;
+let personal;
+try {
+  const raw = localStorage.getItem(personalKey);
+  personal = raw ? normaliseState(JSON.parse(raw), data) : blankState();
+} catch {
+  personal = blankState();
+  storageOK = false;
+}
+let state = demo ? demoState(data) : personal;
+let saveTimer;
+let toastTimer;
+let booted = false;
+
+const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+const nav = [
+  ['overview', '#overview', 'Overview'],
+  ['check', '#check/0', 'Check'],
+  ['result', '#result', 'Result'],
+  ['plan', '#plan', 'Plan']
+];
+
+function today() {
+  return new Intl.DateTimeFormat('en-AU', { dateStyle: 'long', timeZone: 'Australia/Melbourne' }).format(new Date());
+}
+function fileBase() {
+  const day = new Date().toISOString().slice(0, 10);
+  const name = (demo ? 'wattwise-example' : state.startupName || 'report').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return `gtm-readiness-${name || 'report'}-${day}`;
+}
+function startHash() {
+  const next = QUICK_QUESTIONS.findIndex(question => !QUICK_VALUES.includes(state.quickAnswers[question.id]));
+  return `#check/${next < 0 ? 0 : next}`;
+}
+function hashFor(current = state) {
+  if (current.view === 'check') return `#check/${current.quickIndex}`;
+  if (current.view === 'scorecard') return `#scorecard/${current.category}`;
+  if (current.view === 'plan' && current.planHome === false) return `#plan/${current.element}`;
+  return `#${current.view || 'overview'}`;
+}
+function pageTitle() {
+  if (state.view === 'check') return `${QUICK_QUESTIONS[state.quickIndex].question} · GTM Readiness`;
+  if (state.view === 'scorecard') return `${data.categories[state.category].title} · 150-point scorecard · GTM Readiness`;
+  if (state.view === 'plan' && state.planHome === false) return `${data.elements[state.element].title} · GTM Readiness`;
+  const titles = { overview: 'Get your GTM score and next customer test', result: 'Your GTM score', scorecard: '150-point scorecard', plan: '90-day GTM plan' };
+  return `${titles[state.view] || 'GTM Readiness'} · GTM Readiness`;
+}
+function persist() {
+  if (demo) return;
+  personal = state;
+  try {
+    localStorage.setItem(personalKey, JSON.stringify(state));
+    storageOK = true;
+  } catch {
+    storageOK = false;
+  }
+  const status = document.querySelector('#save-status');
+  if (status) status.textContent = storageOK ? 'Saved in this browser.' : 'Not saved in this browser. Download a backup before you leave.';
+}
+function toast(message) {
+  const node = document.querySelector('#toast');
+  node.textContent = message;
+  node.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove('show'), 4200);
+}
+function applyHash() {
+  const [head, tail] = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
+  const index = Number(tail);
+  const views = { overview: 'overview', check: 'check', result: 'result', scorecard: 'scorecard', plan: 'plan' };
+  state.view = views[head] || 'overview';
+  if (state.view === 'check') {
+    state.assessmentMode = 'quick';
+    state.planSource = 'quick';
+    if (Number.isInteger(index)) state.quickIndex = Math.min(5, Math.max(0, index));
+  }
+  if (state.view === 'scorecard') {
+    state.assessmentMode = 'full';
+    if (Number.isInteger(index)) state.category = Math.min(5, Math.max(0, index));
+  }
+  if (state.view === 'plan') {
+    if (Number.isInteger(index)) {
+      state.element = Math.min(19, Math.max(0, index));
+      state.planHome = false;
+    } else state.planHome = true;
+  }
+}
+function render(options = {}) {
+  const y = options.keepScroll ? window.scrollY : 0;
+  document.body.dataset.view = state.view;
+  root.innerHTML = shell();
+  document.title = pageTitle();
+  window.scrollTo(0, options.keepScroll ? y : 0);
+  if (options.focus) document.querySelector(options.focus)?.focus({ preventScroll: true });
+  else if (booted && !options.keepScroll) document.querySelector('#page-title')?.focus({ preventScroll: true });
+  booted = true;
+  animateScore();
+}
+function go(hash) {
+  if (location.hash === hash) {
+    applyHash();
+    persist();
+    render({ moveFocus: true });
+  } else location.hash = hash;
+}
+function ventureField(id = 'venture-name') {
+  return `<label class="field" for="${id}">Name or company, for the report<input id="${id}" data-venture maxlength="100" autocomplete="organization" placeholder="Optional" value="${escape(state.startupName)}"></label>`;
+}
+function navLinks(className) {
+  return `<nav class="${className}" aria-label="Sections">${nav.map(([id, href, label]) => {
+    const target = id === 'check' ? startHash() : href;
+    const current = state.view === id;
+    return `<a href="${target}" ${current ? 'aria-current="page"' : ''}>${label}</a>`;
+  }).join('')}</nav>`;
+}
+function banner() {
+  if (!demo) return '';
+  return `<p class="banner"><strong>Fictional example.</strong> WattWise is not a real company. These answers were made up. <button type="button" data-action="leave-demo">Back to my workspace</button></p>`;
+}
+function shell() {
+  const focus = state.view === 'check';
+  const header = focus
+    ? `<header class="bar"><a class="brand" href="#overview">GTM Readiness</a><a class="exit" href="#overview">Save and exit</a></header>`
+    : `<header class="bar"><a class="brand" href="#overview">GTM Readiness</a>${navLinks('nav-desktop')}</header>`;
+  const page = { overview: overview, check: check, result: result, scorecard: scorecard, plan: plan }[state.view] || overview;
+  return `${header}<main id="main">${banner()}${page()}${footer()}</main>${focus ? '' : navLinks('nav-mobile')}`;
+}
+function footer() {
+  return `<footer class="footer"><p>Informed by Galactic Horizon's GTM Strategy masterclass.</p><p id="save-status">${demo ? 'Sample answers stay separate from your workspace.' : storageOK ? 'Saved in this browser.' : 'Not saved in this browser. Download a backup before you leave.'}</p><p class="footer-actions"><button type="button" data-action="framework">How the score works</button><button type="button" data-action="settings">Workspace</button></p></footer>`;
+}
+function overview() {
+  const quick = quickSummary(state);
+  const result = resultModel(state, data);
+  const ready = result.ready;
+  const title = ready ? 'Your score is ready.' : 'Get your go-to-market score and the one test to run this week.';
+  const dek = ready
+    ? `${result.score} out of ${result.max}. ${escape(result.band.label)}. Open the result for the thinnest areas and the experiment.`
+    : 'Six questions about what customers have done. You get a score, a band, and one experiment. About three minutes. Your answers stay in this browser.';
+  return `<div class="overview"><div class="pitch"><h1 id="page-title" tabindex="-1">${title}</h1><p class="dek">${dek}</p><div class="actions">${ready ? `<a class="btn primary" href="#result">See your score</a>` : `<a class="btn primary" href="${startHash()}">${quick.answered ? 'Continue the check' : 'Start the check'}</a>`}${demo ? '<button type="button" class="btn quiet" data-action="leave-demo">Back to my workspace</button>' : '<button type="button" class="btn quiet" data-action="demo">See the fictional WattWise example</button>'}</div><p class="fine">${quick.answered ? `${quick.answered} of 6 answered.` : 'No account. Nothing is uploaded.'}</p>${ventureField()}</div><aside class="what"><h2>What you leave with</h2><ol><li>A score and a band.</li><li>The areas where the evidence is thinnest.</li><li>One experiment, and what counts as success.</li><li>A PDF you can send to a mentor.</li></ol><p><a href="#scorecard/0">Open the 150-point scorecard</a> when you want a launch-readiness band. It is separate, and it can wait.</p></aside></div><section class="areas"><h2>The six questions</h2><ol>${QUICK_QUESTIONS.map(question => `<li><strong>${escape(question.area)}</strong> ${escape(question.question)}</li>`).join('')}</ol></section>`;
+}
+function check() {
+  const question = QUICK_QUESTIONS[state.quickIndex];
+  const selected = state.quickAnswers[question.id];
+  const quick = quickSummary(state);
+  const choices = question.options.map(([title, body], index) => choice(question.id, QUICK_VALUES[index], title, body, selected))
+    .concat(choice(question.id, 'unsure', 'I’m not sure', 'That is a useful answer. The next step can be a way to find out.', selected));
+  return `<div class="check"><p class="progress-label"><span>Question ${state.quickIndex + 1} of 6</span><span>${escape(question.area)}</span></p><div class="track" role="progressbar" aria-label="Check progress" aria-valuemin="0" aria-valuemax="6" aria-valuenow="${quick.answered}"><span style="width:${quick.answered / 6 * 100}%"></span></div><form id="quick-form"><fieldset><legend><h1 id="page-title" tabindex="-1">${escape(question.question)}</h1></legend><p id="hint" class="dek">${escape(question.hint)}</p><div class="choices">${choices.join('')}</div></fieldset><div class="controls"><button type="button" class="btn quiet" data-action="back" ${state.quickIndex === 0 ? 'disabled' : ''}>Back</button><button type="submit" class="btn primary" id="continue" ${QUICK_VALUES.includes(selected) ? '' : 'disabled'}>${state.quickIndex === 5 ? 'See my score' : 'Continue'}</button></div></form><p class="fine">Choose what customers have actually done. Your answer is saved when you select it.</p></div>`;
+}
+function choice(id, value, title, body, selected) {
+  return `<label class="choice"><input type="radio" name="quick-${id}" data-quick="${id}" value="${value}" ${selected === value ? 'checked' : ''}><span><strong>${escape(title)}</strong><small>${escape(body)}</small></span></label>`;
+}
+function result() {
+  const model = resultModel(state, data);
+  if (!model.ready) {
+    return `<div class="narrow"><h1 id="page-title" tabindex="-1">Your score appears here.</h1><p class="dek">Answer the six questions. You will get a score, a band, the thinnest areas, and one experiment.</p><a class="btn primary" href="${startHash()}">Start the check</a></div>`;
+  }
+  const experiment = experimentView(model.experiment);
+  const logged = experiment && state.log.some(item => item.title === experiment.title);
+  const bandNote = model.useFull && model.evidence.complete
+    ? `The six questions also read ${model.evidence.total} out of 30, ${escape(model.evidence.band.label)}. That figure is not the launch-readiness band.`
+    : model.useFull ? '' : 'This band reads the six questions only. It is not the 150-point launch-readiness band.';
+  return `<div class="result-layout"><header class="hero reveal"><p class="kicker">${model.useFull ? '150-point scorecard' : 'Six-question evidence score'}</p><p class="scoreline"><span class="count" data-count="${model.score}" aria-hidden="true">${model.score}</span></p><p class="sr-only">${model.score} out of ${model.max}. ${escape(model.band.label)}.</p><p class="outof">out of ${model.max}</p><h1 id="page-title" tabindex="-1">${escape(model.band.label)}</h1></header><aside class="call"><h2>Talk it through</h2><p>Bring this score to a free 20-minute call. Look at the thinnest area and the experiment with someone who does this work.</p><a class="btn primary" href="${escape(BOOKING_LINK)}">Book a free 20-min GTM score call</a></aside><div class="detail"><p class="dek">${escape(model.band.description)}</p><p class="fine">${bandNote}</p>${weakestBlock(model)}${experimentBlock(experiment, logged, model)}<section><h2>Also in the report</h2><p>The PDF includes this score, the four moves, and the 90-day plan.</p><p><a href="#plan">Open the 90-day plan</a>${model.useFull ? '' : ' · <a href="#scorecard/0">Rate the 150-point scorecard</a>'}</p></section>${downloadBlock(model)}</div></div>`;
+}
+function weakestBlock(model) {
+  if (!model.weakest.length) return `<section><h2>Where the evidence is thinnest</h2><p>Nothing in the completed answers sat below the strongest description. This is a self-assessment, not a prediction.</p></section>`;
+  return `<section><h2>Where the evidence is thinnest</h2><ol class="ranked">${model.weakest.map(area => `<li><strong>${escape(area.name)}</strong><span>${escape(area.note)}</span></li>`).join('')}</ol></section>`;
+}
+function experimentBlock(experiment, logged, model) {
+  if (!experiment) return `<section><h2>Your next experiment</h2><p>No single gap stood out from these answers.</p></section>`;
+  const index = data.elements.findIndex(element => element.id === experiment.elementId);
+  const when = state.tasks[experiment.id]?.date || '';
+  const both = model.full.complete && model.evidence.complete;
+  const source = model.plan.source === 'full' ? 'Chosen from the lowest scores on the full scorecard.' : 'Chosen from the six questions.';
+  const swap = both ? `<button type="button" class="btn quiet" data-action="swap-plan">${model.plan.source === 'full' ? 'Use the six questions instead' : 'Use the full scorecard instead'}</button>` : '';
+  return `<section class="experiment"><h2>Your next experiment</h2><h3>${escape(experiment.title)}</h3><p class="why">${escape(experiment.why)}</p><p>${escape(experiment.detail)}</p><p class="success"><strong>What counts as success</strong> ${escape(experiment.success)}</p><p class="fine">${escape(experiment.timing)}. ${escape(source)}</p><label class="field" for="experiment-date">When will you do this?<input id="experiment-date" type="date" data-date="${escape(experiment.id)}" value="${escape(when)}"></label><div class="actions">${logged ? '<a class="btn quiet" href="#plan">In your experiment log</a>' : '<button type="button" class="btn quiet" data-action="add-log">Add to experiment log</button>'}${index >= 0 ? `<a class="btn quiet" href="#plan/${index}">Work on this in the plan</a>` : ''}${swap}</div></section>`;
+}
+function downloadBlock(model) {
+  const enabled = canExport(model);
+  return `<section class="downloads"><h2>Download the report</h2>${ventureField('venture-report')}<div class="actions"><button type="button" class="btn primary" data-action="pdf" ${enabled ? '' : 'disabled'}>Download PDF</button><button type="button" class="btn quiet" data-action="md" ${enabled ? '' : 'disabled'}>Markdown</button><button type="button" class="btn quiet" data-action="docx" ${enabled ? '' : 'disabled'}>Word</button><button type="button" class="btn quiet" data-action="copy">Copy link</button></div>${enabled ? '<p class="fine">The PDF is a file, saved to this device. Your answers are not uploaded.</p>' : '<p class="fine">Answer the six questions and the report buttons will switch on.</p>'}</section>`;
+}
+function canExport(model = resultModel(state, data)) {
+  if (model.ready || model.full.rated || state.log.length) return true;
+  return data.elements.some(element => element.fields.some(field => state.answers[field.id]?.trim()));
+}
+function experimentView(experiment) {
+  if (!experiment?.action) return null;
+  const action = experiment.action;
+  return {
+    id: experiment.id,
+    title: action[0],
+    detail: action[1],
+    success: action[2],
+    elementId: action[3],
+    timing: timingLabel(action[5]),
+    why: experiment.reason || `${experiment.category}. ${experiment.name}. ${experiment.score} of 5.`
+  };
+}
+function scorecard() {
+  const scored = summary(state, data);
+  const category = scored.categories[state.category];
+  const payoff = scored.complete
+    ? `<p class="payoff"><strong>${scored.total} / 150</strong> · ${escape(scored.band.label)}. <a href="#result">See the result</a></p>`
+    : `<p class="dek">Rate what you can show today. A zero is an answer. A blank stays unknown. The launch-readiness band appears when all 30 are rated. These scores stay separate from the six-question check.</p>`;
+  return `<div class="narrow scorecard"><p class="kicker">150-point scorecard</p><h1 id="page-title" tabindex="-1">${escape(category.title)}</h1>${payoff}<label class="field" for="category-jump">Category<select id="category-jump">${scored.categories.map((item, index) => `<option value="${index}" ${index === state.category ? 'selected' : ''}>${index + 1}. ${escape(item.title)} · ${item.score}/25</option>`).join('')}</select></label><p class="question">${escape(category.question)}</p><details class="guide"><summary>What the numbers 0 to 5 mean</summary><dl>${SCALE.map(([title, body], index) => `<div><dt>${index} · ${title}</dt><dd>${body}</dd></div>`).join('')}</dl></details><div id="criteria">${category.criteria.map(criterion => `<fieldset class="criterion"><legend>${escape(criterion.name)}</legend><p>${escape(criterion.question)}</p><div class="rating">${SCALE.map(([title], index) => `<label><input type="radio" name="${criterion.id}" value="${index}" ${state.scores[criterion.id] === index ? 'checked' : ''} aria-label="${index} of 5, ${title}"><span aria-hidden="true">${index}</span></label>`).join('')}</div><p class="scale-caption"><span>0 · Not in place</span><span>5 · Proven</span></p><p id="caption-${criterion.id}" class="fine">${state.scores[criterion.id] === undefined ? 'Not rated' : `${state.scores[criterion.id]} · ${escape(SCALE[state.scores[criterion.id]][0])}`}</p><label class="field" for="evidence-${criterion.id}">What supports this score? <span class="fine">Optional</span><textarea id="evidence-${criterion.id}" data-evidence="${criterion.id}" maxlength="10000" placeholder="A customer quote, a test, or a lesson.">${escape(state.evidence[criterion.id])}</textarea></label></fieldset>`).join('')}</div><div class="pager"><p id="assessment-count">${scored.rated} of 30 rated · ${scored.total} / 150${scored.complete ? '' : ' so far'}</p><div class="track" id="assessment-progress" role="progressbar" aria-label="Scorecard progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="${scored.rated}"><span style="width:${scored.rated / 30 * 100}%"></span></div><div class="controls"><button type="button" class="btn quiet" data-action="previous-category" ${state.category === 0 ? 'disabled' : ''}>Back</button><button type="button" class="btn primary" data-action="next-category">${state.category === 5 ? (scored.complete ? 'See my result' : 'Find missing scores') : 'Next category'}</button></div></div></div>`;
+}
+function plan() {
+  if (state.planHome === false) return workbook();
+  const moves = resultModel(state, data).moves;
+  const log = state.log.length
+    ? `<ul class="log">${state.log.map(item => `<li><strong>${escape(item.title)}</strong><p>${escape(item.success)}</p></li>`).join('')}</ul>`
+    : '<p>Add an experiment from your result and it will be listed here.</p>';
+  return `<div class="plan"><div class="narrow"><p class="kicker">Plan</p><h1 id="page-title" tabindex="-1">Four moves and 90 days</h1><p class="dek">Write the decisions a mentor can read. Twenty topics are here when you want them. You can fill any of them, in any order.</p><label class="field" for="topic-jump">Jump to a topic<select id="topic-jump"><option value="home" selected>90-day plan</option>${data.stages.map(stage => `<optgroup label="${escape(stage.title)}">${data.elements.filter(element => element.stageId === stage.id).map(element => `<option value="${element.number - 1}">${element.number}. ${escape(element.title)}</option>`).join('')}</optgroup>`).join('')}</select></label></div><section><h2>Experiment log</h2>${log}</section><section><h2>The four moves</h2><ol class="moves">${moves.map(move => {
+    const index = data.elements.findIndex(element => element.id === move.id);
+    return `<li><a href="#plan/${index}">${escape(move.title)}</a><p>${escape(move.text || move.prompt)}</p></li>`;
+  }).join('')}</ol></section><section><h2>90-day plan</h2>${data.phases.map(phase => `<div class="phase"><h3>${escape(phase.days)} · ${escape(phase.name)}</h3><p class="fine">${escape(phase.workstreams.join(' · '))}</p><label class="field" for="${phase.fieldId}">${escape(phase.prompt)}<textarea id="${phase.fieldId}" data-answer="${phase.fieldId}" maxlength="10000" placeholder="${escape(phase.placeholder)}">${escape(state.answers[phase.fieldId])}</textarea></label></div>`).join('')}</section></div>`;
+}
+function workbook() {
+  const element = data.elements[state.element];
+  const stage = data.stages.find(item => item.id === element.stageId);
+  const fields = element.layout === 'phases'
+    ? data.phases.map(phase => `<section class="phase"><h3>${escape(phase.days)} · ${escape(phase.name)}</h3><p class="fine">${escape(phase.workstreams.join(' · '))}</p><label class="field" for="${phase.fieldId}">${escape(phase.prompt)}<textarea id="${phase.fieldId}" data-answer="${phase.fieldId}" maxlength="10000" placeholder="${escape(phase.placeholder)}">${escape(state.answers[phase.fieldId])}</textarea></label></section>`).join('')
+    : element.fields.map(field => `<label class="field" for="${field.id}">${escape(field.label)}${field.multiline ? `<textarea id="${field.id}" data-answer="${field.id}" maxlength="10000" placeholder="${escape(field.placeholder)}">${escape(state.answers[field.id])}</textarea>` : `<input id="${field.id}" data-answer="${field.id}" maxlength="10000" placeholder="${escape(field.placeholder)}" value="${escape(state.answers[field.id])}">`}</label>`).join('');
+  return `<div class="narrow"><p class="kicker">${escape(stage.title)} · ${element.number} of 20</p><h1 id="page-title" tabindex="-1">${escape(element.title)}</h1><p class="dek">${escape(element.why)}</p><p><a href="#plan">Back to the 90-day plan</a></p>${element.layout === 'problem' ? `<p class="sentence" id="problem-sentence">${problemSentence()}</p>` : ''}${fields}<details class="guide"><summary>Worked example from the GoFetch notes</summary><p>${escape(element.example)}</p></details><div class="pager"><div class="controls"><button type="button" class="btn quiet" data-action="previous-element" ${state.element === 0 ? 'disabled' : ''}>Previous</button><button type="button" class="btn primary" data-action="next-element">${state.element === 19 ? 'Back to the plan' : 'Next topic'}</button></div></div></div>`;
+}
+function problemSentence() {
+  const parts = data.problemFields.map(field => `${escape(field.connector)} <span>${escape(state.answers[field.id]?.trim() || field.placeholder)}</span>`);
+  return `${parts.join(' ')}.`;
+}
+function animateScore() {
+  const node = document.querySelector('[data-count]');
+  if (!node) return;
+  const target = Number(node.dataset.count);
+  if (!Number.isFinite(target)) return;
+  node.textContent = String(target);
+  if (target === 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const started = performance.now();
+  const tick = now => {
+    if (!node.isConnected) return;
+    const progress = Math.min(1, (now - started) / 680);
+    node.textContent = String(Math.round(target * (1 - (1 - progress) ** 3)));
+    if (progress < 1) requestAnimationFrame(tick);
+  };
+  node.textContent = '0';
+  requestAnimationFrame(tick);
+}
+function showModal(title, body) {
+  modal.innerHTML = `<button type="button" class="dialog-close" data-action="close-modal">Close</button><h2 id="modal-title">${title}</h2>${body}`;
+  if (!modal.open) modal.showModal();
+}
+function payload() {
+  const report = reportPayload(state, data, today());
+  report.fictional = demo;
+  return report;
+}
+function saveFile(bytes, name, type) {
+  const blob = new Blob([bytes], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+async function download(kind) {
+  if (!canExport()) return;
+  try {
+    if (kind === 'pdf') {
+      toast('Preparing your PDF…');
+      const { buildPdf } = await import('./pdf.mjs');
+      saveFile(buildPdf(payload()), `${fileBase()}.pdf`, 'application/pdf');
+      toast('PDF downloaded.');
+    } else if (kind === 'md') {
+      const { markdown } = await import('./export.mjs');
+      saveFile(new TextEncoder().encode(markdown(payload())), `${fileBase()}.md`, 'text/markdown');
+      toast('Markdown downloaded.');
+    } else {
+      const { docx } = await import('./export.mjs');
+      saveFile(docx(payload()), `${fileBase()}.docx`, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      toast('Word file downloaded.');
+    }
+  } catch {
+    toast('The file didn’t download. Try again.');
+  }
+}
+function addLog() {
+  const experiment = experimentView(resultModel(state, data).experiment);
+  if (!experiment) return;
+  if (state.log.some(item => item.title === experiment.title)) {
+    toast('Already in your experiment log.');
+    go('#plan');
+    return;
+  }
+  state.log = [{ title: experiment.title, area: experiment.why, success: experiment.success, at: new Date().toISOString().slice(0, 10) }, ...state.log].slice(0, 20);
+  persist();
+  toast('Added to your experiment log.');
+  render({ keepScroll: true, focus: '[data-action="add-log"], a[href="#plan"]' });
+}
+function setDemo(on) {
+  if (demo === on) return;
+  if (!demo) personal = state;
+  demo = on;
+  state = demo ? demoState(data) : personal;
+  const url = new URL(location.href);
+  if (demo) url.searchParams.set('demo', '1');
+  else url.searchParams.delete('demo');
+  url.hash = demo ? '#result' : '#overview';
+  history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  applyHash();
+  render();
+  toast(demo ? 'Fictional WattWise example. None of these answers are yours.' : 'Back in your workspace.');
+}
+function openCategory(index) {
+  go(`#scorecard/${Math.min(5, Math.max(0, index))}`);
+}
+
+const handlers = {
+  back: () => go(`#check/${Math.max(0, state.quickIndex - 1)}`),
+  'add-log': addLog,
+  'swap-plan': () => {
+    if (!summary(state, data).complete || !quickSummary(state).complete) return;
+    state.planSource = state.planSource === 'full' ? 'quick' : 'full';
+    state.assessmentMode = state.planSource;
+    persist();
+    render({ keepScroll: true, focus: '[data-action="swap-plan"]' });
+  },
+  pdf: () => download('pdf'),
+  md: () => download('md'),
+  docx: () => download('docx'),
+  copy: async () => {
+    try {
+      await navigator.clipboard.writeText(SITE_URL);
+      toast('Link copied. Your score stays in this browser. Send the PDF if a mentor should see it.');
+    } catch {
+      toast(SITE_URL);
+    }
+  },
+  demo: () => setDemo(true),
+  'leave-demo': () => setDemo(false),
+  'close-modal': () => modal.close(),
+  framework: () => showModal('How the score works', `<p>The six questions produce an evidence score out of 30. That band describes those answers. It does not write any of the 150-point scores.</p><p>The optional scorecard has six categories and 30 criteria, each rated from 0 to 5. Its band appears only when every criterion is rated.</p><div class="bands">${data.bands.map(band => `<p><strong>${escape(band.label)}</strong> <span>${escape(band.range)}</span></p>`).join('')}</div><p>A zero is an answer. A blank is still unknown. Completing a task does not change a score.</p><p>This is a self-assessment, not a prediction of commercial success.</p><p class="fine">Informed by Galactic Horizon's GTM Strategy masterclass. The 150-point bands and the 20 planning topics follow the GoFetch / Greywoods workbook kept in this project.</p>`),
+  settings: () => showModal('Workspace', `<p>${demo ? 'You are in the fictional example. Your own answers are kept separately.' : 'Answers are saved only in this browser. Download a backup before you clear the browser or switch devices.'}</p><div class="stack"><button type="button" class="btn quiet" data-action="backup">Download a backup</button>${demo ? '' : '<label class="btn quiet file">Restore a backup<input id="import-file" type="file" accept=".json,application/json"></label>'}<button type="button" class="btn quiet" data-action="${demo ? 'leave-demo' : 'demo'}">${demo ? 'Back to my workspace' : 'Open the fictional WattWise example'}</button>${demo ? '' : '<button type="button" class="btn danger" data-action="reset">Clear this workspace</button>'}</div>`),
+  backup: () => {
+    const content = { ...state, kind: demo ? 'sample' : 'personal', exportedAt: new Date().toISOString() };
+    saveFile(new TextEncoder().encode(JSON.stringify(content, null, 2)), `gtm-readiness-${demo ? 'sample' : 'backup'}.json`, 'application/json');
+    toast('Backup downloaded.');
+  },
+  reset: () => showModal('Clear this workspace?', `<p>This removes the saved name, six answers, full scores, notes, plan and experiment log in this browser.</p><div class="actions"><button type="button" class="btn quiet" data-action="close-modal">Keep my answers</button><button type="button" class="btn quiet" data-action="backup">Download a backup</button><button type="button" class="btn danger" data-action="confirm-reset">Clear workspace</button></div>`),
+  'confirm-reset': () => {
+    state = blankState();
+    personal = state;
+    persist();
+    modal.close();
+    go('#overview');
+    toast('Workspace cleared.');
+  },
+  'previous-category': () => openCategory(state.category - 1),
+  'next-category': () => {
+    const scored = summary(state, data);
+    if (state.category < 5) openCategory(state.category + 1);
+    else if (scored.complete) { state.planSource = 'full'; go('#result'); }
+    else {
+      const missing = data.categories.findIndex(category => category.criteria.some(criterion => state.scores[criterion.id] === undefined));
+      openCategory(Math.max(0, missing));
+      toast('Some criteria are still unrated. A blank is unknown, not a zero.');
+    }
+  },
+  'previous-element': () => go(`#plan/${Math.max(0, state.element - 1)}`),
+  'next-element': () => { if (state.element === 19) go('#plan'); else go(`#plan/${state.element + 1}`); }
+};
+
+document.addEventListener('click', event => {
+  const el = event.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  if (modal.open && !['close-modal', 'backup', 'confirm-reset', 'reset'].includes(el.dataset.action)) modal.close();
+  handlers[el.dataset.action]?.();
+});
+document.addEventListener('submit', event => {
+  if (event.target.id !== 'quick-form') return;
+  event.preventDefault();
+  const question = QUICK_QUESTIONS[state.quickIndex];
+  if (!QUICK_VALUES.includes(state.quickAnswers[question.id])) return;
+  state.planSource = 'quick';
+  persist();
+  if (state.quickIndex < 5) go(`#check/${state.quickIndex + 1}`);
+  else if (quickSummary(state).complete) go('#result');
+  else go(`#check/${QUICK_QUESTIONS.findIndex(item => !QUICK_VALUES.includes(state.quickAnswers[item.id]))}`);
+});
+document.addEventListener('input', event => {
+  const el = event.target;
+  if (el.dataset.venture !== undefined) state.startupName = el.value.slice(0, 100);
+  else if (el.dataset.evidence) state.evidence[el.dataset.evidence] = el.value;
+  else if (el.dataset.answer) {
+    state.answers[el.dataset.answer] = el.value;
+    const sentence = document.querySelector('#problem-sentence');
+    if (sentence) sentence.innerHTML = problemSentence();
+  } else if (el.dataset.owner || el.dataset.date) {
+    const id = el.dataset.owner || el.dataset.date;
+    state.tasks[id] ??= { owner: '', date: '' };
+    state.tasks[id][el.dataset.owner ? 'owner' : 'date'] = el.value;
+  } else return;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(persist, 180);
+});
+document.addEventListener('change', async event => {
+  const el = event.target;
+  if (el.dataset.date) {
+    state.tasks[el.dataset.date] ??= { owner: '', date: '' };
+    state.tasks[el.dataset.date].date = el.value;
+    persist();
+  }
+  if (el.dataset.quick && QUICK_VALUES.includes(el.value)) {
+    state.quickAnswers[el.dataset.quick] = el.value;
+    state.planSource = 'quick';
+    persist();
+    const button = document.querySelector('#continue');
+    if (button) button.disabled = false;
+    const answered = quickSummary(state).answered;
+    const progress = document.querySelector('[role="progressbar"]');
+    if (progress) {
+      progress.setAttribute('aria-valuenow', String(answered));
+      progress.firstElementChild.style.width = `${answered / 6 * 100}%`;
+    }
+  } else if (el.id === 'category-jump') openCategory(Number(el.value));
+  else if (el.id === 'topic-jump') go(el.value === 'home' ? '#plan' : `#plan/${el.value}`);
+  else if (el.type === 'radio' && data.categories.some(category => category.criteria.some(criterion => criterion.id === el.name))) {
+    state.scores[el.name] = Number(el.value);
+    state.assessmentMode = 'full';
+    persist();
+    const scored = summary(state, data);
+    const caption = document.querySelector(`#caption-${CSS.escape(el.name)}`);
+    if (caption) caption.textContent = `${el.value} · ${SCALE[Number(el.value)][0]}`;
+    const count = document.querySelector('#assessment-count');
+    if (count) count.textContent = `${scored.rated} of 30 rated · ${scored.total} / 150${scored.complete ? '' : ' so far'}`;
+    const progress = document.querySelector('#assessment-progress');
+    if (progress) {
+      progress.setAttribute('aria-valuenow', String(scored.rated));
+      progress.firstElementChild.style.width = `${scored.rated / 30 * 100}%`;
+    }
+    const next = document.querySelector('[data-action="next-category"]');
+    if (next && state.category === 5) next.textContent = scored.complete ? 'See my result' : 'Find missing scores';
+  } else if (el.id === 'import-file') {
+    const file = el.files?.[0];
+    if (!file) return;
+    try {
+      if (file.size > 2_000_000) throw Error('That backup is larger than 2 MB.');
+      const raw = JSON.parse(await file.text());
+      if (raw.kind === 'sample') throw Error('That file is a sample backup. Open the fictional example instead.');
+      const next = normaliseState(raw, data);
+      showModal('Restore this backup?', `<p>Restore ${escape(next.startupName || 'an unnamed workspace')}? This replaces the answers saved in this browser.</p><div class="actions"><button type="button" class="btn quiet" data-action="backup">Download the current backup</button><button type="button" class="btn primary" id="confirm-import">Restore backup</button></div>`);
+      document.querySelector('#confirm-import').addEventListener('click', () => {
+        state = next;
+        personal = state;
+        persist();
+        modal.close();
+        go(hashFor(state));
+        toast('Backup restored.');
+      }, { once: true });
+    } catch (error) {
+      toast(error instanceof SyntaxError ? 'That file is not a GTM Readiness backup.' : error.message);
+    }
+  }
+});
+window.addEventListener('hashchange', () => {
+  applyHash();
+  persist();
+  render();
+});
+window.addEventListener('pagehide', persist);
+if (!location.hash) history.replaceState(null, '', hashFor(state));
+applyHash();
 render();

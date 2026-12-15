@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test model.test.mjs",
+    "test": "node --test",
     "build": "node build.mjs"
   }
 }
