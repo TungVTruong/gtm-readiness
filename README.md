@@ -12,7 +12,7 @@ Run with Node.js 22 or later:
 npm start
 ```
 
-Open http://127.0.0.1:4318 for a new assessment, or http://127.0.0.1:4318/?demo=1 for the fictional Wattwise sample. `PORT` changes the server port.
+Open http://127.0.0.1:4318 for a new assessment. `?demo=1` is a hidden shareable link to the fictional WattWise example (http://127.0.0.1:4318/?demo=1). Nothing on the page links to it. `PORT` changes the server port.
 
 ```sh
 npm test
@@ -45,4 +45,4 @@ See [the decision rationale](DESIGN-NOTES.md) for the scope removed from the def
 
 The app uses native radios, fieldsets, buttons, inputs and dialogs, keyboard focus handling, safe-area padding, 16px input text and reduced-motion support. Browser breakpoint checks do not replace testing the software keyboard, safe areas and touch feel on a physical phone.
 
-The app bundles Source Sans 3. Body text is 18px and interface text is at least 16px. The build replaces its generated `dist/` directory so removed assets do not remain in the output. The fictional WattWise example opens from the overview and is labelled as fictional on every page and in its report.
+The app bundles Source Sans 3. Body text is 18px and interface text is at least 16px. The build replaces its generated `dist/` directory so removed assets do not remain in the output. `?demo=1` is a hidden shareable link to the fictional WattWise example. That example is labelled as fictional on every page and in its report.

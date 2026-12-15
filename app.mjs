@@ -316,19 +316,17 @@ function addLog() {
   toast('Added to your experiment log.');
   render({ keepScroll: true, focus: '[data-action="add-log"], a[href="#plan"]' });
 }
-function setDemo(on) {
-  if (demo === on) return;
-  if (!demo) personal = state;
-  demo = on;
-  state = demo ? demoState(data) : personal;
+function leaveDemo() {
+  if (!demo) return;
+  demo = false;
+  state = personal;
   const url = new URL(location.href);
-  if (demo) url.searchParams.set('demo', '1');
-  else url.searchParams.delete('demo');
-  url.hash = demo ? '#result' : '#overview';
+  url.searchParams.delete('demo');
+  url.hash = '#overview';
   history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
   applyHash();
   render();
-  toast(demo ? 'Fictional WattWise example. None of these answers are yours.' : 'Back in your workspace.');
+  toast('Back in your workspace.');
 }
 function openCategory(index) {
   go(`#scorecard/${Math.min(5, Math.max(0, index))}`);
@@ -355,7 +353,7 @@ const handlers = {
       toast(SITE_URL);
     }
   },
-  'leave-demo': () => setDemo(false),
+  'leave-demo': leaveDemo,
   'close-modal': () => modal.close(),
   framework: () => showModal('How the score works', `<p>The six questions produce an evidence score out of 30. That band describes those answers. It does not write any of the 150-point scores.</p><p>The optional scorecard has six categories and 30 criteria, each rated from 0 to 5. Its band appears only when every criterion is rated.</p><div class="bands">${data.bands.map(band => `<p><strong>${escape(band.label)}</strong> <span>${escape(band.range)}</span></p>`).join('')}</div><p>A zero is an answer. A blank is still unknown. Completing a task does not change a score.</p><p>This is a self-assessment, not a prediction of commercial success.</p><p class="fine">Informed by Galactic Horizon's GTM Strategy masterclass. The 150-point bands and the 20 planning topics follow the GoFetch / Greywoods workbook kept in this project.</p>`),
   settings: () => showModal('Workspace', `<p>${demo ? 'You are in the fictional example. Your own answers are kept separately.' : 'Answers are saved only in this browser. Download a backup before you clear the browser or switch devices.'}</p><div class="stack"><button type="button" class="btn quiet" data-action="backup">Download a backup</button>${demo ? '<button type="button" class="btn quiet" data-action="leave-demo">Back to my workspace</button>' : '<label class="btn quiet file">Restore a backup<input id="import-file" type="file" accept=".json,application/json"></label><button type="button" class="btn danger" data-action="reset">Clear this workspace</button>'}</div>`),
@@ -464,7 +462,7 @@ document.addEventListener('change', async event => {
     try {
       if (file.size > 2_000_000) throw Error('That backup is larger than 2 MB.');
       const raw = JSON.parse(await file.text());
-      if (raw.kind === 'sample') throw Error('That file is a sample backup. Open the fictional example instead.');
+      if (raw.kind === 'sample') throw Error('That file couldn’t be read as a backup. Try another one.');
       const next = normaliseState(raw, data);
       showModal('Restore this backup?', `<p>Restore ${escape(next.startupName || 'an unnamed workspace')}? This replaces the answers saved in this browser.</p><div class="actions"><button type="button" class="btn quiet" data-action="backup">Download the current backup</button><button type="button" class="btn primary" id="confirm-import">Restore backup</button></div>`);
       document.querySelector('#confirm-import').addEventListener('click', () => {
