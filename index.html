@@ -2,21 +2,50 @@
 <html lang="en-AU">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Answer six questions about your go-to-market readiness and choose a customer test.">
-  <title>GTM Readiness</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f3ee">
+  <title>Get your GTM score and next customer test · GTM Readiness</title>
+  <meta name="description" content="Answer six questions about what customers have done. Get a go-to-market score, a band, and one experiment to run this week. Private, in your browser.">
+  <link rel="canonical" href="https://gtm-fieldwork.vercel.app/">
+  <meta property="og:title" content="Get your GTM score and next customer test">
+  <meta property="og:description" content="Six questions about what customers have done. A score, a band, and one experiment. About three minutes. Your answers stay in this browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_AU">
+  <meta property="og:url" content="https://gtm-fieldwork.vercel.app/">
+  <meta property="og:image" content="https://gtm-fieldwork.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="GTM Readiness. Your score, your band, and one customer test.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Get your GTM score and next customer test">
+  <meta name="twitter:description" content="Six questions about what customers have done. A score, a band, and one experiment. About three minutes.">
+  <meta name="twitter:image" content="https://gtm-fieldwork.vercel.app/og.png">
+  <meta name="twitter:image:alt" content="GTM Readiness. Your score, your band, and one customer test.">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="assets/source-sans-3-latin-wght-normal-Bo_j9asI.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "GTM Readiness",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "url": "https://gtm-fieldwork.vercel.app/",
+    "description": "Answer six questions about what customers have done. Get a go-to-market score, a band, and one experiment to run this week.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "AUD" },
+    "browserRequirements": "Requires JavaScript. Answers stay in the browser."
+  }
+  </script>
   <script type="module" src="app.mjs"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <div id="app"><p class="loading">Loading assessment…</p></div>
+  <div id="app"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <dialog id="modal" aria-labelledby="modal-title"></dialog>
-  <div id="print-report"></div>
-  <noscript>This assessment needs JavaScript to calculate your score. Your answers stay in this browser.</noscript>
+  <noscript>This page needs JavaScript to score your answers. Your answers stay in this browser.</noscript>
 </body>
 </html>

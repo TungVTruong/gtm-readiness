@@ -43,7 +43,7 @@ export const ACTIONS = {
 };
 
 export function blankState() {
-  return { version:3, startupName:'', scores:{}, evidence:{}, answers:{}, completed:{}, tasks:{}, category:0, element:0, view:'overview', quickAnswers:{}, quickIndex:0, assessmentMode:'quick', planSource:'quick' };
+  return { version:3, startupName:'', scores:{}, evidence:{}, answers:{}, completed:{}, tasks:{}, category:0, element:0, view:'overview', quickAnswers:{}, quickIndex:0, assessmentMode:'quick', planSource:'quick', log:[], planHome:true };
 }
 export function normaliseState(input, data) {
   const out = blankState();
@@ -60,6 +60,16 @@ export function normaliseState(input, data) {
   const legacyScores=Object.keys(input.scores||{}).length>0;
   out.assessmentMode=['quick','full'].includes(input.assessmentMode)?input.assessmentMode:legacyScores?'full':'quick';
   out.planSource=['quick','full'].includes(input.planSource)?input.planSource:legacyScores?'full':'quick';
+  const viewMap={overview:'overview',check:'check',result:'result',scorecard:'scorecard',plan:'plan',actions:'result',workbook:'plan'};
+  if(input.view==='score') out.view=out.assessmentMode==='full'?'scorecard':'check';
+  else if(viewMap[input.view]) out.view=viewMap[input.view];
+  out.planHome=input.planHome===false?false:true;
+  out.log=Array.isArray(input.log)?input.log.slice(0,30).flatMap(item=>{
+    if(!item||typeof item!=='object') return [];
+    const title=text(item.title).slice(0,200);
+    if(!title) return [];
+    return [{title, area:text(item.area).slice(0,120), success:text(item.success).slice(0,500), at:text(item.at).slice(0,40)}];
+  }):[];
   for (const c of data.categories.flatMap(c=>c.criteria)) {
     const score = input.scores?.[c.id];
     if (Number.isInteger(score) && score >= 0 && score <= 5) out.scores[c.id] = score;
@@ -131,4 +141,122 @@ export function selectedPlan(state,data){
  if(full.complete&&(state.planSource==='full'||!quick.complete))return {source:'full',complete:true,actions:priorities(state,data)};
  if(quick.complete)return {source:'quick',complete:true,actions:quickPriorities(state)};
  return {source:state.planSource||'quick',complete:false,actions:[]};
+}
+
+// Six answers map to an evidence score out of 30. These points and bands are
+// a reading of the short check only. They never write full-scorecard scores
+// and they are not the 150-point launch-readiness bands.
+export const EVIDENCE_POINTS={'not-yet':0,unsure:1,early:3,tested:5};
+export const EVIDENCE_BANDS=[
+ {id:'repeatable',label:'Repeatable evidence',min:24,max:30,description:'Customers have already committed, paid, or received the outcome you promise.',next:'Repeat the motion that worked before you add a new channel or feature.'},
+ {id:'building',label:'Building evidence',min:16,max:23,description:'Some of the six areas have a real signal. The gaps are specific enough to test.',next:'Run the one experiment below before you widen the work.'},
+ {id:'early',label:'Early signal',min:8,max:15,description:'You have heard interest, or started a test. Little of it is a commitment yet.',next:'Turn the thinnest area into one conversation you can count.'},
+ {id:'untested',label:'Mostly untested',min:0,max:7,description:'The offer is still mostly a hypothesis. That is a normal place to start.',next:'Gather evidence in the thinnest area before you build more.'}
+];
+export function responseLabel(value){
+ return {'not-yet':'Not in place yet',unsure:'Not sure',early:'Early signal',tested:'Customers have done it'}[value]||'Not answered';
+}
+export function evidenceScore(state){
+ const answers=state?.quickAnswers||{};
+ const areas=QUICK_QUESTIONS.map(q=>{
+  const response=answers[q.id];
+  const known=EVIDENCE_POINTS[response]!==undefined;
+  return {id:q.id,name:q.area,category:q.category,response:known?response:null,points:known?EVIDENCE_POINTS[response]:0,max:5};
+ });
+ const complete=quickSummary(state||{quickAnswers:{}}).complete;
+ const total=complete?areas.reduce((n,a)=>n+a.points,0):null;
+ const band=complete?EVIDENCE_BANDS.find(b=>total>=b.min&&total<=b.max):null;
+ return {complete,total,max:30,band,areas};
+}
+export function weakestAreas(state,data){
+ const full=summary(state,data);
+ if(full.complete){
+  return [...full.categories].sort((a,b)=>a.score-b.score||a.title.localeCompare(b.title)).slice(0,3)
+   .map(c=>({id:c.id,name:c.title,score:c.score,max:25,note:`${c.score} of 25`}));
+ }
+ const evidence=evidenceScore(state);
+ if(!evidence.complete) return [];
+ return evidence.areas.filter(a=>a.points<5).sort((a,b)=>a.points-b.points||a.name.localeCompare(b.name)).slice(0,3)
+  .map(a=>({id:a.id,name:a.name,score:a.points,max:5,note:responseLabel(a.response)}));
+}
+export function fourMoves(answers={}){
+ const text=id=>(answers[id]||'').trim();
+ const parts=['problem-customer','problem-problem','problem-method','problem-outcome'].map(text);
+ const sentence=parts.some(Boolean)?`We help ${parts[0]||'…'} solve ${parts[1]||'…'} by ${parts[2]||'…'} so they can ${parts[3]||'…'}.`:'';
+ const steps=[['Lead','process-lead'],['Conversation','process-conversation'],['Offer','process-offer'],['Decision','process-decision'],['Close','process-close']]
+  .map(([label,id])=>[label,text(id)]).filter(([,value])=>value);
+ return [
+  {number:1,id:'problem',title:'Write your problem in one sentence',text:sentence,prompt:'We help [customer] solve [problem] by [method] so they can [outcome].'},
+  {number:2,id:'channels',title:'Pick one primary channel',text:text('channel-primary'),prompt:'Name the one place the next conversations will come from.'},
+  {number:3,id:'pricing',title:'Say your price to a real prospect',text:text('price-aloud'),prompt:'Write the price you will say out loud, and to whom.'},
+  {number:4,id:'funnel',title:'Put your sales process on one page',text:steps.map(([label,value])=>`${label}: ${value}`).join(' · '),prompt:'Lead, conversation, offer, decision, close.'}
+ ];
+}
+export function ninetyDay(answers,data){
+ return data.phases.map(phase=>({
+  id:phase.id,fieldId:phase.fieldId,days:phase.days,name:phase.name,prompt:phase.prompt,
+  text:(answers?.[phase.fieldId]||'').trim(),placeholder:phase.placeholder,workstreams:phase.workstreams
+ }));
+}
+export function timingLabel(days){
+ if(days<=7) return 'This week';
+ if(days<=14) return 'Within two weeks';
+ if(days<=21) return 'Within three weeks';
+ return 'Within 30 days';
+}
+export function resultModel(state,data){
+ const full=summary(state,data);
+ const evidence=evidenceScore(state);
+ const plan=selectedPlan(state,data);
+ const useFull=full.complete;
+ return {
+  ready:useFull||evidence.complete,
+  useFull,
+  score:useFull?full.total:evidence.total,
+  max:useFull?150:30,
+  band:useFull?full.band:evidence.band,
+  full,evidence,plan,
+  experiment:plan.actions[0]||null,
+  weakest:weakestAreas(state,data),
+  moves:fourMoves(state.answers||{}),
+  phases:ninetyDay(state.answers||{},data),
+  name:(state.startupName||'').trim()
+ };
+}
+export function reportPayload(state,data,date){
+ const result=resultModel(state,data);
+ const experiment=result.experiment;
+ const action=experiment?.action;
+ const sourceLine=result.plan.source==='full'
+  ?'Chosen from the lowest scores on the 150-point scorecard.'
+  :result.plan.complete?'Chosen from the six questions about what customers have done.':'Answer the six questions to get one experiment.';
+ return {
+  fictional:false,
+  name:result.name||'Not named yet',
+  date,
+  ready:result.ready,
+  useFull:result.useFull,
+  score:result.ready?String(result.score):'–',
+  max:String(result.max),
+  band:result.band?.label||'No band yet',
+  bandNote:result.band?.description||'Finish the six questions to see a score and a band.',
+  bandNext:result.band?.next||'',
+  scoreKind:result.useFull?'150-point scorecard':'Six-question evidence score',
+  provisional:result.full.rated>0&&!result.full.complete,
+  provisionalLine:result.full.rated>0&&!result.full.complete?`Full scorecard in progress: ${result.full.total} of 150 from ${result.full.rated} of 30 criteria. No launch-readiness band until all 30 are rated.`:'',
+  evidenceLine:result.evidence.complete&&result.useFull?`Six-question evidence score: ${result.evidence.total} of 30, ${result.evidence.band.label}. This is separate from the 150-point band.`:(result.evidence.complete?'This band reads the six questions only. It is not a 150-point launch-readiness band.':''),
+  weakest:result.weakest.map(area=>({name:area.name,note:area.note})),
+  experiment:action?{
+   title:action[0],
+   why:experiment.reason||`${experiment.category} · ${experiment.name}${Number.isInteger(experiment.score)?' · '+experiment.score+'/5':''}`,
+   detail:action[1],
+   success:action[2],
+   timing:timingLabel(action[5])
+  }:null,
+  sourceLine,
+  moves:result.moves,
+  phases:result.phases.map(phase=>({days:phase.days,name:phase.name,text:phase.text,placeholder:phase.placeholder,workstreams:phase.workstreams.join(', ')})),
+  categories:result.full.rated?result.full.categories.map(c=>({title:c.title,score:c.score,max:25,rated:c.rated})):[],
+  answers:result.evidence.areas.filter(area=>area.response).map(area=>({name:area.name,label:responseLabel(area.response),points:`${area.points} of 5`}))
+ };
 }

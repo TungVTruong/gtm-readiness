@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {blankState,normaliseState,summary,priorities,demoState,ACTIONS,QUICK_QUESTIONS,QUICK_VALUES,quickSummary,quickPriorities,selectedPlan} from './model.mjs';
+import {blankState,normaliseState,summary,priorities,demoState,ACTIONS,QUICK_QUESTIONS,QUICK_VALUES,quickSummary,quickPriorities,selectedPlan,evidenceScore,EVIDENCE_BANDS,weakestAreas,fourMoves,resultModel,reportPayload} from './model.mjs';
 const data=JSON.parse(await readFile(new URL('./data.json',import.meta.url)));
 const criteria=data.categories.flatMap(c=>c.criteria);
 const stateAt=total=>{const s=blankState();let remaining=total;for(const c of criteria){s.scores[c.id]=Math.min(5,remaining);remaining-=s.scores[c.id];}return s;};
@@ -92,4 +92,59 @@ test('plan provenance stays explicit when both assessments exist',()=>{
  const s=demoState(data);assert.equal(selectedPlan(s,data).source,'quick');
  s.planSource='full';assert.equal(selectedPlan(s,data).source,'full');
  delete s.scores['pg-clarity'];assert.equal(selectedPlan(s,data).source,'quick');
+});
+
+function withQuick(points){
+ const s=blankState();
+ const values=[];
+ for(const [value,weight] of [['tested',5],['early',3],['unsure',1],['not-yet',0]]){
+  while(points>=weight&&values.length<6){values.push(value);points-=weight;}
+ }
+ while(values.length<6) values.push('not-yet');
+ QUICK_QUESTIONS.forEach((q,i)=>s.quickAnswers[q.id]=values[i]);
+ return s;
+}
+test('six answers produce an evidence score and band without touching the 150-point scores',()=>{
+ for(const [total,band] of [[0,'untested'],[7,'untested'],[8,'early'],[15,'early'],[16,'building'],[23,'building'],[24,'repeatable'],[30,'repeatable']]){
+  const s=withQuick(total);
+  const score=evidenceScore(s);
+  assert.equal(score.complete,true);assert.equal(score.total,total);assert.equal(score.band.id,band);
+  assert.deepEqual(s.scores,{});assert.equal(summary(s,data).band,null);
+ }
+ assert.equal(EVIDENCE_BANDS.length,4);
+ const empty=blankState();assert.equal(evidenceScore(empty).complete,false);assert.equal(evidenceScore(empty).band,null);
+});
+test('a finished full scorecard leads with its band, and the sample weakest areas stay stable',()=>{
+ const s=demoState(data);
+ const result=resultModel(s,data);
+ assert.equal(result.useFull,true);assert.equal(result.score,104);assert.equal(result.band.id,'momentum');
+ assert.deepEqual(result.weakest.map(area=>area.name),['Commercial Viability','Go-To-Market Engine','Market Advantage']);
+ assert.equal(result.experiment.action[0],'Test your price with five buyers');
+ const report=reportPayload(s,data,'15 December 2026');
+ assert.equal(report.band,'Momentum Building');assert.equal(report.score,'104');assert.equal(report.name,'Wattwise');
+ assert.equal(report.moves.length,4);assert.equal(report.phases.length,3);
+ assert.match(report.moves[0].text,/independent Australian retailers/);
+});
+test('quick-only results name an evidence band and the thinnest areas',()=>{
+ const s=blankState();
+ s.quickAnswers={demand:'tested',difference:'early',reach:'not-yet',delivery:'unsure',price:'early',nextTest:'tested'};
+ const result=resultModel(s,data);
+ assert.equal(result.useFull,false);assert.equal(result.score,17);assert.equal(result.band.id,'building');
+ assert.equal(result.weakest[0].name,'Reaching buyers');
+ assert.equal(result.experiment.id,'ge-channel');
+ assert.equal(summary(s,data).rated,0);
+});
+test('four moves read workbook fields and stay blank when those fields are empty',()=>{
+ const empty=fourMoves({});
+ assert.deepEqual(empty.map(move=>move.title),['Write your problem in one sentence','Pick one primary channel','Say your price to a real prospect','Put your sales process on one page']);
+ assert.ok(empty.every(move=>move.text===''));
+ const filled=fourMoves({'price-aloud':'AUD 90 a month','channel-primary':'Founder outreach'});
+ assert.equal(filled[1].text,'Founder outreach');assert.equal(filled[2].text,'AUD 90 a month');
+});
+test('backups keep the experiment log and the restored view',()=>{
+ const s=demoState(data);s.view='result';s.log=[{title:'Test the price',area:'Willingness to pay',success:'Five conversations',at:'2026-12-15'},{title:''},{nope:true}];
+ const restored=normaliseState(JSON.parse(JSON.stringify(s)),data);
+ assert.equal(restored.view,'result');assert.equal(restored.log.length,1);assert.equal(restored.log[0].title,'Test the price');
+ const legacy=normaliseState({version:2,view:'workbook',scores:{'cv-pricing':1}},data);
+ assert.equal(legacy.view,'plan');assert.deepEqual(legacy.log,[]);
 });
