@@ -1,5 +1,8 @@
 import { BOOKING_LINK } from './site.mjs';
 
+export const MINIMUM_TERM = "3-month minimum, then 30 days' notice";
+export const ASSESSMENT_PRICE = 'A$1,000 + GST assessment, credited to your first month';
+
 /**
  * Draft AI Ops Retainer copy. Tom: edit tiers, wording and, later, prices here.
  * showPrices is false and each price is null, so no amount is rendered.
@@ -24,7 +27,7 @@ export const RETAINER = {
     },
     {
       title: 'A paid assessment, or the sprint',
-      text: 'You choose one next step. They are alternatives, not a bundle.'
+      text: `You choose one next step. They are alternatives, not a bundle. ${ASSESSMENT_PRICE}`
     },
     {
       title: 'Monthly AI Ops Retainer',
@@ -41,6 +44,8 @@ export const RETAINER = {
     text: 'A fixed piece of GTM and AI work, instead of the assessment. Pricing is covered on the call.'
   },
   tiersHeading: 'Monthly retainer',
+  minimumTerm: MINIMUM_TERM,
+  assessmentPrice: ASSESSMENT_PRICE,
   showPrices: false,
   tiers: [
     {
@@ -102,11 +107,15 @@ export const RETAINER = {
   faq: [
     {
       question: 'Is there a minimum term?',
-      answer: 'To be confirmed on the call.'
+      answer: MINIMUM_TERM
     },
     {
       question: 'How do I cancel?',
-      answer: 'To be confirmed on the call.'
+      answer: MINIMUM_TERM
+    },
+    {
+      question: 'What does the assessment cost?',
+      answer: ASSESSMENT_PRICE
     },
     {
       question: 'Where are the prices?',
@@ -160,5 +169,5 @@ export function renderRetainer() {
   const skills = offer.skills.map(skill => `<li>${escape(skill)}</li>`).join('');
   const faq = offer.faq.map(item => `<h3>${escape(item.question)}</h3><p>${escape(item.answer)}</p>`).join('');
   const sprintPrice = visiblePrice(offer.sprint.price);
-  return `<article class="offer"><p class="kicker">${escape(offer.kicker)}</p><h1 id="page-title" tabindex="-1">${escape(offer.title)}</h1><p class="dek">${escape(offer.lede)}</p><p>${escape(offer.audience)} ${escape(offer.draftNote)}</p>${credibilityHtml(offer)}<div class="actions">${cta}</div><section><h2>${escape(offer.pathHeading)}</h2><ol class="path">${steps}</ol><h3>${escape(offer.assessment.name)}</h3><p>${escape(offer.assessment.text)}</p><h3>${escape(offer.sprint.name)}</h3><p>${escape(offer.sprint.text)}${sprintPrice ? ` ${escape(sprintPrice)}.` : ''}</p></section><section><h2>${escape(offer.tiersHeading)}</h2><div class="tiers">${tiers}</div></section><section><h2>${escape(offer.skillsHeading)}</h2><p>${escape(offer.skillsIntro)}</p><p class="approval">${escape(offer.approval)}</p><ul class="skills">${skills}</ul></section><section><h2>${escape(offer.faqHeading)}</h2>${faq}</section><div class="actions">${cta}</div></article>`;
+  return `<article class="offer"><p class="kicker">${escape(offer.kicker)}</p><h1 id="page-title" tabindex="-1">${escape(offer.title)}</h1><p class="dek">${escape(offer.lede)}</p><p>${escape(offer.audience)} ${escape(offer.draftNote)}</p>${credibilityHtml(offer)}<div class="actions">${cta}</div><section><h2>${escape(offer.pathHeading)}</h2><ol class="path">${steps}</ol><h3>${escape(offer.assessment.name)}</h3><p>${escape(offer.assessmentPrice)} ${escape(offer.assessment.text)}</p><h3>${escape(offer.sprint.name)}</h3><p>${escape(offer.sprint.text)}${sprintPrice ? ` ${escape(sprintPrice)}.` : ''}</p></section><section><h2>${escape(offer.tiersHeading)}</h2><p>${escape(offer.minimumTerm)}</p><div class="tiers">${tiers}</div></section><section><h2>${escape(offer.skillsHeading)}</h2><p>${escape(offer.skillsIntro)}</p><p class="approval">${escape(offer.approval)}</p><ul class="skills">${skills}</ul></section><section><h2>${escape(offer.faqHeading)}</h2>${faq}</section><div class="actions">${cta}</div></article>`;
 }

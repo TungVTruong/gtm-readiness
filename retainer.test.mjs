@@ -11,7 +11,11 @@ test('retainer prices stay hidden', () => {
   assert.equal(visiblePrice(1500, 'month'), '');
   assert.equal(visiblePrice(4500), '');
   const html = renderRetainer();
-  assert.doesNotMatch(html, /A\$|\$\d|ex GST|\+ GST|1,500|2,500|4,500/);
+  assert.doesNotMatch(html, /1,500|2,500|4,500|ex GST/);
+  assert.equal(RETAINER.minimumTerm, "3-month minimum, then 30 days' notice");
+  assert.equal(RETAINER.assessmentPrice, 'A$1,000 + GST assessment, credited to your first month');
+  assert.match(html, /3-month minimum, then 30 days&#39; notice/);
+  assert.match(html, /A\$1,000 \+ GST assessment, credited to your first month/);
   assert.match(html, /Starter/);
   assert.match(html, /Growth/);
   assert.match(html, /3 AI skills set up and running/);
@@ -28,7 +32,7 @@ test('each tier and the page ask to book a call for pricing', () => {
   assert.equal(html.split('Book a call for pricing').length - 1, 4);
   assert.equal(html.match(/href="\{\{BookingLink\}\}"/g).length, 4);
   assert.match(html, /You approve every AI draft before anything is sent/);
-  assert.match(html, /To be confirmed on the call/);
+  assert.doesNotMatch(html, /To be confirmed on the call/);
 });
 
 test('an empty credibility slot renders nothing', () => {
