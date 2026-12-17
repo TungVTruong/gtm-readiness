@@ -140,7 +140,7 @@ function syncHead() {
   set('meta[name="twitter:description"]', defaultSocial.twitterDescription);
 }
 function bookingLink() {
-  return `<a class="btn primary" href="${escape(RETAINER.cta.href)}">${escape(RETAINER.cta.label)}</a>`;
+  return `<a class="btn primary" href="${escape(RETAINER.scoreCall.href)}">${escape(RETAINER.scoreCall.label)}</a>`;
 }
 function retainerLink() {
   return `<a class="offer-secondary" href="#retainer">${escape(RETAINER.secondaryLabel)}</a>`;

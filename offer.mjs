@@ -1,9 +1,10 @@
 import { BOOKING_LINK } from './site.mjs';
 
 /**
- * Draft AI Ops Retainer copy. Tom: edit prices, tiers and wording here.
- * Prices are Australian dollars, excluding GST. Nothing on this page is a
- * result claim, a testimonial, or a guarantee.
+ * Draft AI Ops Retainer copy. Tom: edit tiers, wording and, later, prices here.
+ * showPrices is false and each price is null, so no amount is rendered.
+ * credibility stays empty until a line or a client list is added.
+ * Nothing on this page is a result claim, a testimonial, or a guarantee.
  */
 export const RETAINER = {
   draft: true,
@@ -11,7 +12,7 @@ export const RETAINER = {
   title: 'AI Ops Retainer',
   pageTitle: 'AI Ops Retainer',
   socialTitle: 'AI Ops Retainer for Australian businesses',
-  socialDescription: 'A monthly retainer that sets up AI skills for repetitive work. You approve every draft before it is sent. Australian dollars, excluding GST. Delivered remotely.',
+  socialDescription: 'A monthly retainer that sets up AI skills for repetitive work. You approve every draft before it is sent. Delivered remotely.',
   kicker: 'Monthly help, delivered remotely',
   audience: 'For Australian small businesses and startup founders.',
   lede: 'A monthly retainer that sets up a small set of AI skills for repetitive work in your business, then keeps them tuned. You stay in charge of anything a customer would see.',
@@ -36,15 +37,16 @@ export const RETAINER = {
   },
   sprint: {
     name: 'GTM + AI sprint',
-    price: 4500,
-    text: 'A fixed piece of GTM and AI work, instead of the assessment.'
+    price: null,
+    text: 'A fixed piece of GTM and AI work, instead of the assessment. Pricing is covered on the call.'
   },
   tiersHeading: 'Monthly retainer',
+  showPrices: false,
   tiers: [
     {
       id: 'starter',
       name: 'Starter',
-      price: 1500,
+      price: null,
       period: 'month',
       points: [
         '3 AI skills set up and running for your business',
@@ -54,7 +56,7 @@ export const RETAINER = {
     {
       id: 'growth',
       name: 'Growth',
-      price: 2500,
+      price: null,
       period: 'month',
       points: [
         '6 AI skills set up and running for your business',
@@ -64,7 +66,12 @@ export const RETAINER = {
     }
   ],
   currency: 'AUD',
-  taxLabel: 'ex GST',
+  taxNote: '+ GST',
+  credibility: {
+    line: '',
+    clients: [],
+    attribution: { label: '', href: '' }
+  },
   approval: 'You approve every AI draft before anything is sent.',
   skillsHeading: 'Examples of skills you can choose',
   skillsIntro: 'These are examples from the skill library, not a list everyone receives. We pick a few that match the work you actually do.',
@@ -80,8 +87,12 @@ export const RETAINER = {
     'Turn a voice memo into a standard operating procedure',
     'Draft a weekly numbers report'
   ],
-  cta: {
+  scoreCall: {
     label: 'Book a free 20-min GTM score call',
+    href: BOOKING_LINK
+  },
+  cta: {
+    label: 'Book a call for pricing',
     href: BOOKING_LINK
   },
   secondaryLabel: 'AI Ops Retainer',
@@ -98,8 +109,8 @@ export const RETAINER = {
       answer: 'To be confirmed on the call.'
     },
     {
-      question: 'Do the prices include GST?',
-      answer: 'No. Prices are in Australian dollars and exclude GST.'
+      question: 'Where are the prices?',
+      answer: 'Pricing is covered on the call.'
     },
     {
       question: 'Where is the work delivered?',
@@ -112,8 +123,28 @@ export function formatAud(amount) {
   return `A$${Number(amount).toLocaleString('en-AU')}`;
 }
 
-export function priceLine(amount, period = 'month') {
-  return `${formatAud(amount)}/${period} ${RETAINER.taxLabel}`;
+export function visiblePrice(amount, period) {
+  if (!RETAINER.showPrices || amount == null || amount === '') return '';
+  const formatted = formatAud(amount);
+  return period ? `${formatted} a ${period} ${RETAINER.taxNote}` : `${formatted} ${RETAINER.taxNote}`;
+}
+
+export function credibilityHtml(offer) {
+  const slot = offer.credibility || {};
+  const line = (slot.line || '').trim();
+  const clients = Array.isArray(slot.clients) ? slot.clients.filter(client => (client?.name || '').trim() || (client?.logo || '').trim()) : [];
+  if (!line && !clients.length) return '';
+  const names = clients.map(client => {
+    const name = escape((client.name || '').trim());
+    const logo = (client.logo || '').trim();
+    const mark = logo ? `<img src="${escape(logo)}" alt="">` : '';
+    return `<li>${mark}${name}</li>`;
+  }).join('');
+  const source = slot.attribution || {};
+  const attribution = (source.label || '').trim() && (source.href || '').trim()
+    ? `<p><a href="${escape(source.href)}">${escape(source.label)}</a></p>`
+    : '';
+  return `<section class="credibility">${line ? `<p>${escape(line)}</p>` : ''}${names ? `<ul>${names}</ul>` : ''}${attribution}</section>`;
 }
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
@@ -122,8 +153,12 @@ export function renderRetainer() {
   const offer = RETAINER;
   const cta = `<a class="btn primary" href="${escape(offer.cta.href)}">${escape(offer.cta.label)}</a>`;
   const steps = offer.path.map(step => `<li><strong>${escape(step.title)}</strong><span>${escape(step.text)}</span></li>`).join('');
-  const tiers = offer.tiers.map(tier => `<article class="tier"><h3>${escape(tier.name)}</h3><p class="price">${escape(formatAud(tier.price))}<span>/${escape(tier.period)} ${escape(offer.taxLabel)}</span></p><ul>${tier.points.map(point => `<li>${escape(point)}</li>`).join('')}</ul></article>`).join('');
+  const tiers = offer.tiers.map(tier => {
+    const price = visiblePrice(tier.price, tier.period);
+    return `<article class="tier"><h3>${escape(tier.name)}</h3>${price ? `<p class="price">${escape(price)}</p>` : ''}<ul>${tier.points.map(point => `<li>${escape(point)}</li>`).join('')}</ul><div class="actions">${cta}</div></article>`;
+  }).join('');
   const skills = offer.skills.map(skill => `<li>${escape(skill)}</li>`).join('');
   const faq = offer.faq.map(item => `<h3>${escape(item.question)}</h3><p>${escape(item.answer)}</p>`).join('');
-  return `<article class="offer"><p class="kicker">${escape(offer.kicker)}</p><h1 id="page-title" tabindex="-1">${escape(offer.title)}</h1><p class="dek">${escape(offer.lede)}</p><p>${escape(offer.audience)} ${escape(offer.draftNote)}</p><div class="actions">${cta}</div><section><h2>${escape(offer.pathHeading)}</h2><ol class="path">${steps}</ol><h3>${escape(offer.assessment.name)}</h3><p>${escape(offer.assessment.text)}</p><h3>${escape(offer.sprint.name)}</h3><p>${escape(offer.sprint.text)} ${escape(formatAud(offer.sprint.price))} ${escape(offer.taxLabel)}.</p></section><section><h2>${escape(offer.tiersHeading)}</h2><div class="tiers">${tiers}</div></section><section><h2>${escape(offer.skillsHeading)}</h2><p>${escape(offer.skillsIntro)}</p><p class="approval">${escape(offer.approval)}</p><ul class="skills">${skills}</ul></section><section><h2>${escape(offer.faqHeading)}</h2>${faq}</section><div class="actions">${cta}</div></article>`;
+  const sprintPrice = visiblePrice(offer.sprint.price);
+  return `<article class="offer"><p class="kicker">${escape(offer.kicker)}</p><h1 id="page-title" tabindex="-1">${escape(offer.title)}</h1><p class="dek">${escape(offer.lede)}</p><p>${escape(offer.audience)} ${escape(offer.draftNote)}</p>${credibilityHtml(offer)}<div class="actions">${cta}</div><section><h2>${escape(offer.pathHeading)}</h2><ol class="path">${steps}</ol><h3>${escape(offer.assessment.name)}</h3><p>${escape(offer.assessment.text)}</p><h3>${escape(offer.sprint.name)}</h3><p>${escape(offer.sprint.text)}${sprintPrice ? ` ${escape(sprintPrice)}.` : ''}</p></section><section><h2>${escape(offer.tiersHeading)}</h2><div class="tiers">${tiers}</div></section><section><h2>${escape(offer.skillsHeading)}</h2><p>${escape(offer.skillsIntro)}</p><p class="approval">${escape(offer.approval)}</p><ul class="skills">${skills}</ul></section><section><h2>${escape(offer.faqHeading)}</h2>${faq}</section><div class="actions">${cta}</div></article>`;
 }
