@@ -27,7 +27,7 @@ export const RETAINER = {
     },
     {
       title: 'A paid assessment, or the sprint',
-      text: `You choose one next step. They are alternatives, not a bundle. ${ASSESSMENT_PRICE}`
+      text: 'You choose one next step. They are alternatives, not a bundle. The assessment fee is credited to your first month.'
     },
     {
       title: 'Monthly AI Ops Retainer',
@@ -65,6 +65,7 @@ export const RETAINER = {
       period: 'month',
       points: [
         '6 AI skills set up and running for your business',
+        'A monthly tune-up',
         'A monthly numbers review',
         'Priority support'
       ]
@@ -169,5 +170,5 @@ export function renderRetainer() {
   const skills = offer.skills.map(skill => `<li>${escape(skill)}</li>`).join('');
   const faq = offer.faq.map(item => `<h3>${escape(item.question)}</h3><p>${escape(item.answer)}</p>`).join('');
   const sprintPrice = visiblePrice(offer.sprint.price);
-  return `<article class="offer"><p class="kicker">${escape(offer.kicker)}</p><h1 id="page-title" tabindex="-1">${escape(offer.title)}</h1><p class="dek">${escape(offer.lede)}</p><p>${escape(offer.audience)} ${escape(offer.draftNote)}</p>${credibilityHtml(offer)}<div class="actions">${cta}</div><section><h2>${escape(offer.pathHeading)}</h2><ol class="path">${steps}</ol><h3>${escape(offer.assessment.name)}</h3><p>${escape(offer.assessmentPrice)} ${escape(offer.assessment.text)}</p><h3>${escape(offer.sprint.name)}</h3><p>${escape(offer.sprint.text)}${sprintPrice ? ` ${escape(sprintPrice)}.` : ''}</p></section><section><h2>${escape(offer.tiersHeading)}</h2><p>${escape(offer.minimumTerm)}</p><div class="tiers">${tiers}</div></section><section><h2>${escape(offer.skillsHeading)}</h2><p>${escape(offer.skillsIntro)}</p><p class="approval">${escape(offer.approval)}</p><ul class="skills">${skills}</ul></section><section><h2>${escape(offer.faqHeading)}</h2>${faq}</section><div class="actions">${cta}</div></article>`;
+  return `<article class="offer"><p class="kicker">${escape(offer.kicker)}</p><h1 id="page-title" tabindex="-1">${escape(offer.title)}</h1><p class="dek">${escape(offer.lede)}</p><p>${escape(offer.audience)} ${escape(offer.draftNote)}</p>${credibilityHtml(offer)}<div class="actions">${cta}</div><section><h2>${escape(offer.pathHeading)}</h2><ol class="path">${steps}</ol><h3>${escape(offer.assessment.name)}</h3><p>${escape(offer.assessmentPrice)}. ${escape(offer.assessment.text)}</p><h3>${escape(offer.sprint.name)}</h3><p>${escape(offer.sprint.text)}${sprintPrice ? ` ${escape(sprintPrice)}.` : ''}</p></section><section><h2>${escape(offer.tiersHeading)}</h2><p>${escape(offer.minimumTerm)}</p><div class="tiers">${tiers}</div></section><section><h2>${escape(offer.skillsHeading)}</h2><p>${escape(offer.skillsIntro)}</p><p class="approval">${escape(offer.approval)}</p><ul class="skills">${skills}</ul></section><section><h2>${escape(offer.faqHeading)}</h2>${faq}</section><div class="actions">${cta}</div></article>`;
 }
