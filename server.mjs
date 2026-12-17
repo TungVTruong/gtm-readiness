@@ -11,7 +11,7 @@ http.createServer(async (req, res) => {
     const relative = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
     const file = path.resolve(root, '.' + relative);
     if (!file.startsWith(root + path.sep) || relative.split('/').some(p => p.startsWith('.'))) { res.writeHead(403).end(); return; }
-    const allowed = ['index.html','styles.css','app.mjs','model.mjs','data.json','site.mjs','pdf.mjs','export.mjs','favicon.svg','favicon.ico','apple-touch-icon.png','og.png','robots.txt','sitemap.xml'];
+    const allowed = ['index.html','styles.css','app.mjs','model.mjs','data.json','site.mjs','offer.mjs','pdf.mjs','export.mjs','favicon.svg','favicon.ico','apple-touch-icon.png','og.png','robots.txt','sitemap.xml'];
     if (!allowed.includes(path.relative(root, file)) && !file.startsWith(path.join(root, 'assets') + path.sep)) {res.writeHead(404).end(); return;}
     const data = await readFile(file);
     res.writeHead(200, {'Content-Type':mime[path.extname(file)] || 'application/octet-stream', 'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'}).end(data);
