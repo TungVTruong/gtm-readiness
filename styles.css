@@ -150,6 +150,37 @@ dialog p{margin-top:.8rem}
   .choice:hover{border-color:var(--green)}
   .nav-desktop a:hover{background:#e7f0ea}
 }
+.offer section{margin-top:2rem}
+.path,.skills,.tier ul{margin:.5rem 0 0;padding-left:1.25rem}
+.path li,.skills li,.tier li{margin:.45rem 0}
+.path li span{display:block;color:var(--muted)}
+.tiers{display:grid;gap:1rem}
+.tier{background:var(--white);border-radius:12px;padding:1.2rem 1.3rem}
+.price{font-size:clamp(2rem,5vw,2.6rem);font-weight:640;line-height:1.1;margin:.4rem 0 .8rem}
+.price span{display:block;margin-top:.25rem;font-size:1.125rem;font-weight:450;color:var(--muted)}
+.approval{border-left:3px solid var(--green);padding:.15rem 0 .15rem .9rem}
+.offer-nudge{margin:1.25rem 0 1.5rem}
+.call .actions{margin-top:1rem}
+.call .offer-secondary{color:#fff;font-weight:650}
+.footer-actions a{display:inline-flex;align-items:center;min-height:44px}
+@media (min-width:800px){
+  .tiers{grid-template-columns:1fr 1fr}
+}
+@media (max-width:1024px){
+  .call .btn,.call .offer-secondary,.offer-nudge,.offer-nudge .btn,.offer-nudge .offer-secondary{font-size:1.125rem}
+  body[data-view=retainer] .btn,
+  body[data-view=retainer] .fine,
+  body[data-view=retainer] .kicker,
+  body[data-view=retainer] .footer,
+  body[data-view=retainer] .footer-actions a,
+  body[data-view=retainer] .footer-actions button,
+  body[data-view=retainer] .nav-desktop a,
+  body[data-view=retainer] .nav-mobile a,
+  body[data-view=retainer] .banner,
+  body[data-view=retainer] .banner button,
+  body[data-view=retainer] .brand,
+  body[data-view=retainer] .offer-secondary{font-size:1.125rem}
+}
 @media print{
   .bar,.nav-mobile,.skip,#toast,dialog,.actions,.footer-actions{display:none!important}
   body{background:white}

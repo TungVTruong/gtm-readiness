@@ -1,5 +1,6 @@
 import { SCALE, blankState, normaliseState, summary, demoState, QUICK_QUESTIONS, QUICK_VALUES, quickSummary, timingLabel, resultModel, reportPayload } from './model.mjs';
 import { BOOKING_LINK, SITE_URL } from './site.mjs';
+import { RETAINER, renderRetainer } from './offer.mjs';
 
 const root = document.querySelector('#app');
 const modal = document.querySelector('#modal');
@@ -34,8 +35,15 @@ const nav = [
   ['overview', '#overview', 'Overview'],
   ['check', '#check/0', 'Check'],
   ['result', '#result', 'Result'],
-  ['plan', '#plan', 'Plan']
+  ['plan', '#plan', 'Plan'],
+  ['retainer', '#retainer', RETAINER.navLabel]
 ];
+const defaultSocial = {
+  title: document.querySelector('meta[property="og:title"]')?.content || '',
+  description: document.querySelector('meta[property="og:description"]')?.content || '',
+  twitterTitle: document.querySelector('meta[name="twitter:title"]')?.content || '',
+  twitterDescription: document.querySelector('meta[name="twitter:description"]')?.content || ''
+};
 
 function today() {
   return new Intl.DateTimeFormat('en-AU', { dateStyle: 'long', timeZone: 'Australia/Melbourne' }).format(new Date());
@@ -59,7 +67,7 @@ function pageTitle() {
   if (state.view === 'check') return `${QUICK_QUESTIONS[state.quickIndex].question} · GTM Readiness`;
   if (state.view === 'scorecard') return `${data.categories[state.category].title} · 150-point scorecard · GTM Readiness`;
   if (state.view === 'plan' && state.planHome === false) return `${data.elements[state.element].title} · GTM Readiness`;
-  const titles = { overview: 'Get your GTM score and next customer test', result: 'Your GTM score', scorecard: '150-point scorecard', plan: '90-day GTM plan' };
+  const titles = { overview: 'Get your GTM score and next customer test', result: 'Your GTM score', scorecard: '150-point scorecard', plan: '90-day GTM plan', retainer: RETAINER.pageTitle };
   return `${titles[state.view] || 'GTM Readiness'} · GTM Readiness`;
 }
 function persist() {
@@ -84,7 +92,7 @@ function toast(message) {
 function applyHash() {
   const [head, tail] = decodeURIComponent(location.hash.replace(/^#/, '')).split('/');
   const index = Number(tail);
-  const views = { overview: 'overview', check: 'check', result: 'result', scorecard: 'scorecard', plan: 'plan' };
+  const views = { overview: 'overview', check: 'check', result: 'result', scorecard: 'scorecard', plan: 'plan', retainer: 'retainer' };
   state.view = views[head] || 'overview';
   if (state.view === 'check') {
     state.assessmentMode = 'quick';
@@ -106,12 +114,36 @@ function render(options = {}) {
   const y = options.keepScroll ? window.scrollY : 0;
   document.body.dataset.view = state.view;
   root.innerHTML = shell();
-  document.title = pageTitle();
+  syncHead();
   window.scrollTo(0, options.keepScroll ? y : 0);
   if (options.focus) document.querySelector(options.focus)?.focus({ preventScroll: true });
   else if (booted && !options.keepScroll) document.querySelector('#page-title')?.focus({ preventScroll: true });
   booted = true;
   animateScore();
+}
+function syncHead() {
+  document.title = pageTitle();
+  const set = (selector, content) => {
+    const node = document.querySelector(selector);
+    if (node) node.content = content;
+  };
+  if (state.view === 'retainer') {
+    set('meta[property="og:title"]', RETAINER.socialTitle);
+    set('meta[property="og:description"]', RETAINER.socialDescription);
+    set('meta[name="twitter:title"]', RETAINER.socialTitle);
+    set('meta[name="twitter:description"]', RETAINER.socialDescription);
+    return;
+  }
+  set('meta[property="og:title"]', defaultSocial.title);
+  set('meta[property="og:description"]', defaultSocial.description);
+  set('meta[name="twitter:title"]', defaultSocial.twitterTitle);
+  set('meta[name="twitter:description"]', defaultSocial.twitterDescription);
+}
+function bookingLink() {
+  return `<a class="btn primary" href="${escape(RETAINER.cta.href)}">${escape(RETAINER.cta.label)}</a>`;
+}
+function retainerLink() {
+  return `<a class="offer-secondary" href="#retainer">${escape(RETAINER.secondaryLabel)}</a>`;
 }
 function go(hash) {
   if (location.hash === hash) {
@@ -139,11 +171,11 @@ function shell() {
   const header = focus
     ? `<header class="bar"><a class="brand" href="#overview">GTM Readiness</a><a class="exit" href="#overview">Save and exit</a></header>`
     : `<header class="bar"><a class="brand" href="#overview">GTM Readiness</a>${navLinks('nav-desktop')}</header>`;
-  const page = { overview: overview, check: check, result: result, scorecard: scorecard, plan: plan }[state.view] || overview;
+  const page = { overview: overview, check: check, result: result, scorecard: scorecard, plan: plan, retainer: renderRetainer }[state.view] || overview;
   return `${header}<main id="main">${banner()}${page()}${footer()}</main>${focus ? '' : navLinks('nav-mobile')}`;
 }
 function footer() {
-  return `<footer class="footer"><p>Informed by Galactic Horizon's GTM Strategy masterclass.</p><p id="save-status">${demo ? 'Sample answers stay separate from your workspace.' : storageOK ? 'Saved in this browser.' : 'Not saved in this browser. Download a backup before you leave.'}</p><p class="footer-actions"><button type="button" data-action="framework">How the score works</button><button type="button" data-action="settings">Workspace</button></p></footer>`;
+  return `<footer class="footer"><p>Informed by Galactic Horizon's GTM Strategy masterclass.</p><p id="save-status">${demo ? 'Sample answers stay separate from your workspace.' : storageOK ? 'Saved in this browser.' : 'Not saved in this browser. Download a backup before you leave.'}</p><p class="footer-actions"><a href="#retainer">${escape(RETAINER.navLabel)}</a><button type="button" data-action="framework">How the score works</button><button type="button" data-action="settings">Workspace</button></p></footer>`;
 }
 function overview() {
   const quick = quickSummary(state);
@@ -178,7 +210,7 @@ function result() {
   const bandNote = model.useFull && model.evidence.complete
     ? `The six questions also read ${model.evidence.total} out of 30, ${escape(model.evidence.band.label)}. That figure is not the launch-readiness band.`
     : model.useFull ? '' : 'This band reads the six questions only. It is not the 150-point launch-readiness band.';
-  return `<div class="result-layout"><header class="hero reveal"><p class="kicker">${model.useFull ? '150-point scorecard' : 'Six-question evidence score'}</p><p class="scoreline"><span class="count" data-count="${model.score}" aria-hidden="true">${model.score}</span></p><p class="sr-only">${model.score} out of ${model.max}. ${escape(model.band.label)}.</p><p class="outof">out of ${model.max}</p><h1 id="page-title" tabindex="-1">${escape(model.band.label)}</h1></header><aside class="call"><h2>Talk it through</h2><p>Bring this score to a free 20-minute call. Look at the thinnest area and the experiment with someone who does this work.</p><a class="btn primary" href="${escape(BOOKING_LINK)}">Book a free 20-min GTM score call</a></aside><div class="detail"><p class="dek">${escape(model.band.description)}</p><p class="fine">${bandNote}</p>${weakestBlock(model)}${experimentBlock(experiment, logged, model)}<section><h2>Also in the report</h2><p>The PDF includes this score, the four moves, and the 90-day plan.</p><p><a href="#plan">Open the 90-day plan</a>${model.useFull ? '' : ' · <a href="#scorecard/0">Rate the 150-point scorecard</a>'}</p></section>${downloadBlock(model)}</div></div>`;
+  return `<div class="result-layout"><header class="hero reveal"><p class="kicker">${model.useFull ? '150-point scorecard' : 'Six-question evidence score'}</p><p class="scoreline"><span class="count" data-count="${model.score}" aria-hidden="true">${model.score}</span></p><p class="sr-only">${model.score} out of ${model.max}. ${escape(model.band.label)}.</p><p class="outof">out of ${model.max}</p><h1 id="page-title" tabindex="-1">${escape(model.band.label)}</h1></header><aside class="call"><h2>Talk it through</h2><p>Bring this score to a free 20-minute call. Look at the thinnest area and the experiment with someone who does this work.</p><div class="actions">${bookingLink()}${retainerLink()}</div></aside><div class="detail"><p class="dek">${escape(model.band.description)}</p><p class="fine">${bandNote}</p>${weakestBlock(model)}${experimentBlock(experiment, logged, model)}<section><h2>Also in the report</h2><p>The PDF includes this score, the four moves, and the 90-day plan.</p><p><a href="#plan">Open the 90-day plan</a>${model.useFull ? '' : ' · <a href="#scorecard/0">Rate the 150-point scorecard</a>'}</p></section>${downloadBlock(model)}</div></div>`;
 }
 function weakestBlock(model) {
   if (!model.weakest.length) return `<section><h2>Where the evidence is thinnest</h2><p>Nothing in the completed answers sat below the strongest description. This is a self-assessment, not a prediction.</p></section>`;
@@ -220,7 +252,7 @@ function scorecard() {
   const payoff = scored.complete
     ? `<p class="payoff"><strong>${scored.total} / 150</strong> · ${escape(scored.band.label)}. <a href="#result">See the result</a></p>`
     : `<p class="dek">Rate what you can show today. A zero is an answer. A blank stays unknown. The launch-readiness band appears when all 30 are rated. These scores stay separate from the six-question check.</p>`;
-  return `<div class="narrow scorecard"><p class="kicker">150-point scorecard</p><h1 id="page-title" tabindex="-1">${escape(category.title)}</h1>${payoff}<label class="field" for="category-jump">Category<select id="category-jump">${scored.categories.map((item, index) => `<option value="${index}" ${index === state.category ? 'selected' : ''}>${index + 1}. ${escape(item.title)} · ${item.score}/25</option>`).join('')}</select></label><p class="question">${escape(category.question)}</p><details class="guide"><summary>What the numbers 0 to 5 mean</summary><dl>${SCALE.map(([title, body], index) => `<div><dt>${index} · ${title}</dt><dd>${body}</dd></div>`).join('')}</dl></details><div id="criteria">${category.criteria.map(criterion => `<fieldset class="criterion"><legend>${escape(criterion.name)}</legend><p>${escape(criterion.question)}</p><div class="rating">${SCALE.map(([title], index) => `<label><input type="radio" name="${criterion.id}" value="${index}" ${state.scores[criterion.id] === index ? 'checked' : ''} aria-label="${index} of 5, ${title}"><span aria-hidden="true">${index}</span></label>`).join('')}</div><p class="scale-caption"><span>0 · Not in place</span><span>5 · Proven</span></p><p id="caption-${criterion.id}" class="fine">${state.scores[criterion.id] === undefined ? 'Not rated' : `${state.scores[criterion.id]} · ${escape(SCALE[state.scores[criterion.id]][0])}`}</p><label class="field" for="evidence-${criterion.id}">What supports this score? <span class="fine">Optional</span><textarea id="evidence-${criterion.id}" data-evidence="${criterion.id}" maxlength="10000" placeholder="A customer quote, a test, or a lesson.">${escape(state.evidence[criterion.id])}</textarea></label></fieldset>`).join('')}</div><div class="pager"><p id="assessment-count">${scored.rated} of 30 rated · ${scored.total} / 150${scored.complete ? '' : ' so far'}</p><div class="track" id="assessment-progress" role="progressbar" aria-label="Scorecard progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="${scored.rated}"><span style="width:${scored.rated / 30 * 100}%"></span></div><div class="controls"><button type="button" class="btn quiet" data-action="previous-category" ${state.category === 0 ? 'disabled' : ''}>Back</button><button type="button" class="btn primary" data-action="next-category">${state.category === 5 ? (scored.complete ? 'See my result' : 'Find missing scores') : 'Next category'}</button></div></div></div>`;
+  return `<div class="narrow scorecard"><p class="kicker">150-point scorecard</p><h1 id="page-title" tabindex="-1">${escape(category.title)}</h1>${payoff}<aside class="offer-nudge"><p>${escape(RETAINER.nudge)}</p><div class="actions">${bookingLink()}${retainerLink()}</div></aside><label class="field" for="category-jump">Category<select id="category-jump">${scored.categories.map((item, index) => `<option value="${index}" ${index === state.category ? 'selected' : ''}>${index + 1}. ${escape(item.title)} · ${item.score}/25</option>`).join('')}</select></label><p class="question">${escape(category.question)}</p><details class="guide"><summary>What the numbers 0 to 5 mean</summary><dl>${SCALE.map(([title, body], index) => `<div><dt>${index} · ${title}</dt><dd>${body}</dd></div>`).join('')}</dl></details><div id="criteria">${category.criteria.map(criterion => `<fieldset class="criterion"><legend>${escape(criterion.name)}</legend><p>${escape(criterion.question)}</p><div class="rating">${SCALE.map(([title], index) => `<label><input type="radio" name="${criterion.id}" value="${index}" ${state.scores[criterion.id] === index ? 'checked' : ''} aria-label="${index} of 5, ${title}"><span aria-hidden="true">${index}</span></label>`).join('')}</div><p class="scale-caption"><span>0 · Not in place</span><span>5 · Proven</span></p><p id="caption-${criterion.id}" class="fine">${state.scores[criterion.id] === undefined ? 'Not rated' : `${state.scores[criterion.id]} · ${escape(SCALE[state.scores[criterion.id]][0])}`}</p><label class="field" for="evidence-${criterion.id}">What supports this score? <span class="fine">Optional</span><textarea id="evidence-${criterion.id}" data-evidence="${criterion.id}" maxlength="10000" placeholder="A customer quote, a test, or a lesson.">${escape(state.evidence[criterion.id])}</textarea></label></fieldset>`).join('')}</div><div class="pager"><p id="assessment-count">${scored.rated} of 30 rated · ${scored.total} / 150${scored.complete ? '' : ' so far'}</p><div class="track" id="assessment-progress" role="progressbar" aria-label="Scorecard progress" aria-valuemin="0" aria-valuemax="30" aria-valuenow="${scored.rated}"><span style="width:${scored.rated / 30 * 100}%"></span></div><div class="controls"><button type="button" class="btn quiet" data-action="previous-category" ${state.category === 0 ? 'disabled' : ''}>Back</button><button type="button" class="btn primary" data-action="next-category">${state.category === 5 ? (scored.complete ? 'See my result' : 'Find missing scores') : 'Next category'}</button></div></div></div>`;
 }
 function plan() {
   if (state.planHome === false) return workbook();

@@ -60,7 +60,7 @@ export function normaliseState(input, data) {
   const legacyScores=Object.keys(input.scores||{}).length>0;
   out.assessmentMode=['quick','full'].includes(input.assessmentMode)?input.assessmentMode:legacyScores?'full':'quick';
   out.planSource=['quick','full'].includes(input.planSource)?input.planSource:legacyScores?'full':'quick';
-  const viewMap={overview:'overview',check:'check',result:'result',scorecard:'scorecard',plan:'plan',actions:'result',workbook:'plan'};
+  const viewMap={overview:'overview',check:'check',result:'result',scorecard:'scorecard',plan:'plan',retainer:'retainer',actions:'result',workbook:'plan'};
   if(input.view==='score') out.view=out.assessmentMode==='full'?'scorecard':'check';
   else if(viewMap[input.view]) out.view=viewMap[input.view];
   out.planHome=input.planHome===false?false:true;
